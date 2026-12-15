@@ -25,3 +25,9 @@ Run `.venv/bin/python -m eval.approval_check` from the project root. It generate
 Neither seed had newly allowed fraud or higher cost in any view. Existing fraud approvals remained, including 8 and 7 respectively in the full view. The full view showed no human approval gain.
 
 A separate scripted check compares 250 cases each of delegation, handoff, redirection and mandate violations at scenario indices 1000 through 1249. All decisions matched the original. All 500 redirects and violations were held or blocked. These are synthetic variations and do not increase the real browser sample.
+
+## Partial-session study · 16 December 2026
+
+Compare v2 with a secondary fraud classifier trained on full, server-only and transaction-only training views, grouped by original session with equal total weight per session. Use the existing histogram gradient boosting library with 100 iterations, 15 leaves and L2 of 1. Evaluate transfer ceilings of ₹1,000, ₹5,000 and ₹10,000. Only consider the second estimate for single bank-confirmed previous-payee transfers passing the existing profile checks, with original risk below 60%, no block and no mandate issue. Require the second estimate to justify allow under the same cost policy. Keep existing approvals. No changes to the frozen benchmark.
+
+Use the previous validation and challenge rejection rules against v2. Select most validation human gains across views, then smaller ceiling. Confirm on unused synthetic seeds 917101, 917103 and 917105. Reject if any previously challenged fraud is allowed or cost increases on any view. Require unchanged scripted agent actions. Stress missing evidence and new payees. A compromised previously paid beneficiary with identical inputs remains indistinguishable. Synthetic results cannot rule out new fraud in deployment.
