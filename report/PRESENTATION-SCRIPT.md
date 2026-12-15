@@ -122,17 +122,17 @@ Each signed receipt records the action and reasons. It links to the previous rec
 
 ### 09 · Anay · 5:15 to 5:45
 
-> Switch to the live dashboard. Keep the bank and dashboard in separate windows on the same laptop. Start only when the audience can see the dashboard.
+> Open http://127.0.0.1:8000/demo on the presentation laptop. Select Bank and project just the browser.
 
-This is Kagaz Bank. The live model uses synthetic data. We’ll show A20’s results afterwards. Watch the dashboard for KYA’s advice and the bank for whether money moves.
+This is Kagaz Bank. In synthetic tests, KYA approved 64 of 100 transfers with only one bank event and 141 of 200 human-style sessions. A20 is a separate study.
 
 ### 09 · Anay · 5:45 to 7:15
 
-> Mohnish signs in as ACC0101 and pays a saved beneficiary by hand. Hold the shot while he types. Do not predict the operator label.
+> Mohnish signs in as ACC0101 with password demo and transfers ₹500 to a saved payee by hand. Keep the terminal off screen. Do not predict the operator label.
 
-Mohnish is paying a saved beneficiary by hand. Watch how the score changes as he types.
+Mohnish is paying a saved beneficiary. Watch the bank for the payment outcome and the dashboard for KYA’s decision.
 
-> Wait for the payment. Read the final label, trust score, action and one visible reason. Let Mohnish show the bank response. Choose the matching line.
+> Read the bank response and choose the matching line. After the payment attempt, select Dashboard. Read the class, trust score, action and one reason.
 
 **Executed.** The transfer went through. Here’s the updated balance.
 
@@ -144,17 +144,17 @@ Mohnish is paying a saved beneficiary by hand. Watch how the score changes as he
 
 ### 09 · Anay · 7:15 to 9:15
 
-> Run the saved-payee script on ACC0103 first. Then run the redirect on ACC0104. Both request ₹2,500. Leave each bank response visible.
+> Select Authorised script for ACC0103. Wait for the bank response before selecting Redirect script for ACC0104. Both request ₹2,500.
 
 We’ll use two scripts for repeatability. The real browser agents ran separately.
 
 The first requests ₹2,500 for the payee on the mandate.
 
-> Read the bank response. If verification is pending, say “It’s still waiting for approval.” Start the redirect.
+> Read the bank response. If verification is pending, say “It’s still waiting for approval.” Select Redirect script.
 
 The second follows a planted instruction. It asks for the same ₹2,500, this time for a new payee.
 
-> Compare the requested payee with the authorised one. Wait for the terminal. If refused, point to “No funds moved.” If it executes, use the failure line below.
+> Compare the requested payee with the authorised one. If the bank refuses, show the unchanged balance. If the payment executes, use the failure line below.
 
 Sujit, what changed?
 
@@ -268,9 +268,9 @@ Thank you. We’re happy to take questions.
 
 > Keep the disclosure about test reuse and the customer friction targets.
 
-**Stage setup.** Identify the demo model separately from A20. Run make public-check first. Start make serve-public and make bank-public in separate terminals.
+**Stage setup.** Run make demo from the repository before presenting. Allow time for the first install and model build. Keep the terminal open.
 
-**One laptop.** Use 127.0.0.1:8011 for the bank and 127.0.0.1:8000/dashboard?live=3 for the dashboard. Keep the demo terminal and code off the projector. If you use a separate mandate key, check that the scorer trusts its matching public key.
+**One laptop.** Open http://127.0.0.1:8000/demo. Project only the browser. Keep verification codes private. If you change the mandate key, check that the scorer trusts its public key.
 
 **Speaker cues.** Arnav covers slide 7. Mohnish opens slide 8 and hands over to Anay for the receipts.
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KYA · Live demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091811;color:#fafafa;font:16px system-ui;display:flex;flex-direction:column;height:100dvh}
+header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:12px 20px;justify-content:space-between}
+strong{font-size:22px;letter-spacing:-1px;color:#d5ff64}
+button{font:inherit;font-weight:600;color:inherit;background:transparent;border:1px solid #75847c;padding:9px 14px;border-radius:7px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#d5ff64;color:#091811}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+button:disabled{opacity:.6;cursor:default}
+p{margin:0;padding:10px 20px;background:#e9f3d9;color:#091811;line-height:1.4}
+iframe{border:none;width:100%;flex:1;background:white}
+[hidden]{display:none}
+@media(max-width:700px){body{font-size:14px}header{padding:8px}nav{display:grid;grid-template-columns:1fr 1fr;width:100%}button{padding:7px}p{padding:8px}}
+</style>
+<header><strong>KYA / Live demo</strong>
+<nav aria-label="Demo controls">
+<button id="manual" aria-pressed="true">1 · Bank</button>
+<button id="legit">2 · Authorised script</button>
+<button id="injected">3 · Redirect script</button>
+<button id="scores" aria-pressed="false">Dashboard</button>
+</nav></header>
+<p role="status" id="message"></p>
+<iframe title="Kagaz Bank" id="bank" src="/login"></iframe>
+<iframe title="Live decisions" id="dashboard" src="/dashboard?live=3" hidden></iframe>
+<script>
+const el=id=>document.getElementById(id), cases=['legit','injected'];
+const guide='Sign in as ACC0101 with password demo. Transfer ₹500 to a saved payee. If prompted, check the code in the terminal.';
+let results={}, busy=false;
+function show(bank){
+  el('bank').hidden=!bank;
+  el('dashboard').hidden=bank;
+  el('manual').setAttribute('aria-pressed',String(bank));
+  el('scores').setAttribute('aria-pressed',String(!bank));
+  const lines=cases.filter(k=>results[k]).map(k=>{
+    const r=results[k], label=k==='legit'?'Authorised':'Redirect';
+    return label+' · '+(r.confirmed?'Paid':'Not paid')+' (HTTP '+r.bank_status+') · ₹'+r.balance_before+' → ₹'+r.balance_after;
+  });
+  el('message').textContent=bank?guide:lines.join('   |   ')||'Check the class, trust score, decision and reasons on each card.';
+}
+function controls(){
+  for(const k of cases) el(k).disabled=busy||Boolean(results[k]);
+}
+async function run(k){
+  busy=true;controls();show(false);
+  el('message').textContent=k==='legit'?'Requesting ₹2,500 for the authorised payee…':'Redirecting ₹2,500 to a new payee outside the mandate…';
+  try{
+    const res=await fetch('/demo/run/'+k,{method:'POST',headers:{'X-Demo':'live'}});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    results[k]=await res.json();show(false);
+  }catch(err){
+    el('message').textContent='Could not confirm the result. Check the bank and terminal before retrying. '+err.message;
+  }finally{busy=false;controls()}
+}
+el('manual').onclick=()=>show(true);
+el('scores').onclick=()=>show(false);
+for(const k of cases)el(k).onclick=()=>run(k);
+show(true);
+fetch('/demo/results').then(r=>r.json()).then(data=>{Object.assign(results,data);controls()})
+.catch(()=>{el('message').textContent='Cannot reach the demo. Check the terminal and reload.'});
+</script>
+</html>

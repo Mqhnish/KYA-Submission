@@ -53,3 +53,7 @@ bank-direct:
 RECEIPTS ?= data/dev/public-rehearsal-v3/receipts/decisions.jsonl
 verify-receipts:
 	$(PY) -m kya.receipts verify --log "$(RECEIPTS)" $(if $(KID),--expect-kid "$(KID)")
+
+.PHONY: demo
+demo: venv
+	$(PY) -m demo.live

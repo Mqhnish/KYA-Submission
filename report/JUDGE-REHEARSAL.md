@@ -2,15 +2,36 @@
 
 This kit runs locally with synthetic accounts. It builds a demonstration model from synthetic development data. It contains no recorded users, fitted models, dashboard replays or private evaluation inputs. It cannot reproduce the A20 benchmark.
 
-## Run from a fresh folder
+## One laptop, one page
 
-Use Python 3.14 on macOS and make. Install the pinned packages once with internet access.
+From the repository root on macOS with Python 3.14 and Make, run the command below. The first launch needs internet access to install packages and builds the model locally. Rehearse once before presenting.
 
 ```sh
-make venv
+make demo
 ```
 
-Run the checks before opening either server. The first run builds the model locally. Later runs verify its SHA-256 against the local build record. Only use a folder you trust. A checksum in the same folder cannot authenticate a downloaded model.
+Open [http://127.0.0.1:8000/demo](http://127.0.0.1:8000/demo) when the server starts. Keep this terminal open. The bank and scorer share port 8000.
+
+1. **Bank**. Sign in as `ACC0101` with password `demo`. Transfer ₹500 to a saved payee. If prompted, check the account, payee and amount in the terminal before entering the six-digit code. Show the bank response, then select **Dashboard**.
+2. **Authorised script**. Watch the request for ₹2,500 to a saved payee. Look for HTTP 200 and a ₹2,500 debit.
+3. **Redirect script**. The script asks for ₹2,500 outside its signed mandate. Look for HTTP 403 and an unchanged balance.
+
+For each session, read the predicted class, trust score, action and reasons on the dashboard. Use the bank response to establish whether money moved. Both scripts are stand-ins. Neither runs an LLM. Each completed script runs once per launch. To rehearse again, press Ctrl+C, run `make demo` and refresh the page. Each launch has its own logs in the folder printed at startup.
+
+## Check a new session
+
+The [competition brief](../docs/problem-statement.md) requires a scoring function or API and three live sessions. It does not specify a hidden-test runner. A judge could submit a time-ordered event list directly to `POST /score` without opening the bank. With the demo running, try this synthetic request in a second terminal.
+
+```sh
+curl -fsS http://127.0.0.1:8000/score -H 'Content-Type: application/json' \
+  -d '[{"session_id":"example","account_id":"DEMO","ts_ms":1000,"type":"txn_initiate","page":"transfer","target":"transfer","source":"server","amount_inr":500,"payee_id":"P1","payee_new":true,"txn_id":"T1"}]'
+```
+
+Check the class, trust score, action, reasons and latency in the response. This endpoint scores the supplied events without making a payment. See the [event schema](../docs/SCHEMA.md) for supported fields.
+
+## Optional checks after setup
+
+Later launches verify the model SHA-256 against the local build record. Only use a folder you trust. A checksum in the same folder cannot authenticate a downloaded model.
 
 ```sh
 make public-check
@@ -40,9 +61,9 @@ make bank-direct
 
 The model estimates risk for a single payment to a previously paid beneficiary. It can reconsider a hold or block only if its own prior ledger confirms the payee, the amount is typical and at most ₹3,000, and the other risk checks pass. The policy still has to prefer allowing the payment. A missing login and missing history together give no extra approval. A familiar payee alone cannot prove who controls an account.
 
-## Show a payment
+## Alternative setup with separate servers
 
-Use separate terminals in the same folder. Start scoring first.
+Stop `make demo` first. Use separate terminals in the same folder. Start scoring first.
 
 ```sh
 make serve-public

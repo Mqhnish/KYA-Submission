@@ -8,11 +8,23 @@ KYA estimates whether a human, scripted bot or language model agent controls a b
 
 ## Run locally
 
-Use Python 3.14 on macOS with Make. Install the pinned dependencies with internet access. Install Node.js to run the JavaScript checks. The optional browser tests skip when Playwright or Chromium is missing. The bank uses synthetic money. No private input files or API keys are needed for the public demo.
+Use one laptop with Python 3.14 and Make. On the first run, connect to the internet to install the pinned packages. Run this from the repository root.
 
 ```sh
-make venv
+make demo
+```
+
+Open [http://127.0.0.1:8000/demo](http://127.0.0.1:8000/demo) when the server starts. Keep the terminal open for verification codes. Sign in as `ACC0101` with password `demo` and send ₹500 to a saved payee. Select **Dashboard** to inspect the decision. Then run **Authorised script** and **Redirect script** in order. These are scripted stand-ins using synthetic money. [See the demo guide and API example](report/JUDGE-REHEARSAL.md).
+
+## Optional checks
+
+After setup, press Ctrl+C to stop the demo. Install Node.js for the JavaScript checks. The browser tests skip when Playwright or Chromium is missing.
+
+```sh
 make test
+```
+
+```sh
 make public-check
 ```
 
@@ -20,23 +32,15 @@ To include the optional browser checks, install Chromium and the pinned browser 
 
 ```sh
 .venv/bin/python -m pip install -r requirements-agents.txt
+```
+
+```sh
 .venv/bin/python -m playwright install chromium
+```
+
+```sh
 make test
 ```
-
-Start the scorer in one terminal.
-
-```sh
-make serve-public
-```
-
-Start the bank in another.
-
-```sh
-make bank-public
-```
-
-Open the [live dashboard](http://127.0.0.1:8000/dashboard?live=3) and [bank](http://127.0.0.1:8011) on the same computer. Follow the [three demo cases](report/JUDGE-REHEARSAL.md). The two automated demos are scripted stand-ins. Check the bank response for actual execution.
 
 ## Evidence and reproduction
 

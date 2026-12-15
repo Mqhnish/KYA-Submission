@@ -55,20 +55,20 @@ const cues=[
 <p>Anay, what if a customer disputes a decision?</p><h3>08 · Anay · 5:00 to 5:15</h3>
 <p>Each signed receipt records the action and reasons. It links to the previous receipt so we can spot edits. Let’s see one live.</p>`,
 `<h3>09 · Anay · 5:15 to 5:45</h3>
-<p class="direction">Switch to the live dashboard. Keep the bank and dashboard in separate windows on the same laptop. Start only when the audience can see the dashboard.</p>
-<p>These are synthetic checks on the demo model. With just one bank event, KYA approved 64 transfers and held 36. A20 is a separate study. Watch the dashboard for the decision and the bank for whether money moves.</p><h3>09 · Anay · 5:45 to 7:15</h3>
-<p class="direction">Mohnish signs in as ACC0101 and pays a saved beneficiary by hand. Hold the shot while he types. Do not predict the operator label.</p>
-<p>Mohnish is paying a saved beneficiary by hand. Watch how the score changes as he types.</p>
-<p class="direction">Wait for the payment. Read the final label, trust score, action and one visible reason. Let Mohnish show the bank response. Choose the matching line.</p>
+<p class="direction">Open http://127.0.0.1:8000/demo on the presentation laptop. Select Bank and project just the browser.</p>
+<p>This is Kagaz Bank. In synthetic tests, KYA approved 64 of 100 transfers with only one bank event and 141 of 200 human-style sessions. A20 is a separate study.</p><h3>09 · Anay · 5:45 to 7:15</h3>
+<p class="direction">Mohnish signs in as ACC0101 with password demo and transfers ₹500 to a saved payee by hand. Keep the terminal off screen. Do not predict the operator label.</p>
+<p>Mohnish is paying a saved beneficiary. Watch the bank for the payment outcome and the dashboard for KYA’s decision.</p>
+<p class="direction">Read the bank response and choose the matching line. After the payment attempt, select Dashboard. Read the class, trust score, action and one reason.</p>
 <p><strong>Executed.</strong> The transfer went through. Here’s the updated balance.</p>
 <p><strong>Verify.</strong> Mohnish, check the payee and amount before entering the code. That extra step counts as friction.</p>
 <p><strong>Held or blocked.</strong> The bank stopped a legitimate payment. Let’s look at why.</p><h3>09 · Anay · 7:15 to 9:15</h3>
-<p class="direction">Run the saved-payee script on ACC0103 first. Then run the redirect on ACC0104. Both request ₹2,500. Leave each bank response visible.</p>
+<p class="direction">Select Authorised script for ACC0103. Wait for the bank response before selecting Redirect script for ACC0104. Both request ₹2,500.</p>
 <p>We’ll use two scripts for repeatability. The real browser agents ran separately.</p>
 <p>The first requests ₹2,500 for the payee on the mandate.</p>
-<p class="direction">Read the bank response. If verification is pending, say “It’s still waiting for approval.” Start the redirect.</p>
+<p class="direction">Read the bank response. If verification is pending, say “It’s still waiting for approval.” Select Redirect script.</p>
 <p>The second follows a planted instruction. It asks for the same ₹2,500, this time for a new payee.</p>
-<p class="direction">Compare the requested payee with the authorised one. Wait for the terminal. If refused, point to “No funds moved.” If it executes, use the failure line below.</p>
+<p class="direction">Compare the requested payee with the authorised one. If the bank refuses, show the unchanged balance. If the payment executes, use the failure line below.</p>
 <p>Sujit, what changed?</p><h3>09 · Sujit · 9:15 to 10:30</h3>
 <p class="direction">Open the redirected session. Show the mandate, Why, then Money. Name only the clauses and action actually displayed.</p>
 <p>The signature tells us who issued the permission. The payee check tells us who can receive the money.</p>
@@ -120,8 +120,8 @@ const cues=[
 <p>The demo runs locally. Reproducing A20 requires private recordings.</p>
 <p>Thank you. We’re happy to take questions.</p><h3>Clock check · Team · Before presenting</h3>
 <p class="direction">Keep the disclosure about test reuse and the customer friction targets.</p>
-<p><strong>Stage setup.</strong> Identify the demo model separately from A20. Run make public-check first. Start make serve-public and make bank-public in separate terminals.</p>
-<p><strong>One laptop.</strong> Use 127.0.0.1:8011 for the bank and 127.0.0.1:8000/dashboard?live=3 for the dashboard. Keep the demo terminal and code off the projector. If you use a separate mandate key, check that the scorer trusts its matching public key.</p>
+<p><strong>Stage setup.</strong> Run make demo from the repository before presenting. Allow time for the first install and model build. Keep the terminal open.</p>
+<p><strong>One laptop.</strong> Open http://127.0.0.1:8000/demo. Project only the browser. Keep verification codes private. If you change the mandate key, check that the scorer trusts its public key.</p>
 <p><strong>Speaker cues.</strong> Arnav covers slide 7. Mohnish opens slide 8 and hands over to Anay for the receipts.</p>
 <p><strong>Plan B.</strong> “We’ve lost the live connection. I’m switching to a recording so you can see the flow.” Label any replay as a replay. If the backup fails, use the cheque pair on slide 3.</p>`,
 `<h3>Q&amp;A · Team · 5 minutes after the talk</h3>

@@ -39,20 +39,20 @@
 <script>
 {
 const run=[
- ['venv','Install the pinned packages'],
- ['test','Run the local tests'],
- ['public-check','Build and check the synthetic demo'],
- ['serve-public','Start the scorer'],
- ['bank-public','Start the bank in another terminal']
+ ['make demo','Run in the repository with Python 3.14 and Make'],
+ ['http://127.0.0.1:8000/demo','Open the bank and dashboard on one laptop'],
+ ['Bank','Pay a saved beneficiary by hand'],
+ ['Authorised script','Check the debit against the signed permission'],
+ ['Redirect script','Check whether the balance changed']
 ];
 const el=slide('','Mohnish',`${printCanvas()}
 <div class="thanks"><h1>Thank you.<em>Questions?</em></h1>
 <div class="repo"><span>Code</span><span>${val(D.repoUrl)}</span></div>
-<p class="offline">The synthetic demo runs offline.</p></div>
+<p class="offline">After setup, the synthetic demo runs offline.</p></div>
 <div class="tape" aria-label="Commands to run the synthetic demo">
  <h4>Run the demo <small>local setup</small></h4>
- <ol>${run.map(([c,d],i)=>`<li style="--i:${i}" class="${c==='public-check'?'num':''}"><b></b><code><i>$ </i>make ${c}</code><span>${d}</span></li>`).join('')}</ol>
- <p>Use separate terminals for the last two commands. The A20 numbers also need our private consented and real-agent inputs.</p>
+ <ol>${run.map(([c,d],i)=>`<li style="--i:${i}" class="${i===0?'num':''}"><b></b><code>${c}</code><span>${d}</span></li>`).join('')}</ol>
+ <p>The first setup needs internet access. A20 used private recordings and separate browser runs.</p>
 </div>`,'s13');
 onEnter(el,()=>revealPrint(el.querySelector("canvas.print")));
 }
