@@ -1,11 +1,12 @@
 """KYA scoring service.
 
-    make serve                      # uvicorn kya.api:app on 127.0.0.1:8000
+    make demo                       # local bank and scoring API on 127.0.0.1:8000
     POST /score                     {"events": [...]}  -> {agent_class, trust_score, action, reasons, latency_ms,
                                                            + documented additions: review_queue, expected_costs_inr,
                                                            chosen_by, analyst_counterfactual, receipt_id}
     POST /score/stream              {"session_id": ..., "events": [new events], "reset": false}
                                     incremental re-scoring: the server keeps the session's feature state
+    POST /score/batch               {"sessions": [event lists or {"events": [...]}, ...]}
     GET  /dashboard                 live replay of sample test sessions (dashboard/index.html); ?live=1 shows the
                                     sessions happening now on the mock bank instead
     GET  /live/sessions             the most recently active sessions in the mock bank's log (KYA_LIVE_LOG)
@@ -16,7 +17,7 @@
     GET  /ready                      200 when the model loads and the receipt log can sign; 503 names what failed
 
 /score validates every event against kya.schema.Event (422 on invalid input, including NaN or infinite numbers; the
-error body never echoes the input), sorts them by ts_ms (stable), requires one session_id and account_id, and
+error body never echoes the input), sorts by timestamp and sequence, requires one session_id and account_id, and
 returns exactly kya.schema.ScoreResponse: the brief's five fields plus the documented additions (docs/SCHEMA.md).
 latency_ms is measured in-process by the scorer: features, both models, policy and reasons; it excludes HTTP, JSON
 parsing and the receipt append.
@@ -63,12 +64,13 @@ import os
 import threading
 from collections import OrderedDict
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from kya.live import LiveLog
 from kya.model import IncrementalScorer, KYAModel, load_default
@@ -80,6 +82,7 @@ DASHBOARD_DIR = ROOT / "dashboard"
 MAX_STREAMS = 256  # incremental sessions kept in memory (least recently used are dropped)
 MAX_LIVE_CACHE = 64  # live scores kept, one per session at its latest revision
 ANALYST_HEADER = "x-kya-role"
+MAX_BATCH_EVENTS = 25_000
 
 
 def is_analyst(request: Request) -> bool:
@@ -96,6 +99,22 @@ def for_caller(resp: ScoreResponse, request: Request) -> ScoreResponse:
 class ScoreRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     events: list[Event] = Field(min_length=1)
+
+
+score_input = TypeAdapter(ScoreRequest | list[Event])
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # Validate items separately so one invalid session doesn't reject its neighbours.
+    sessions: list[Any] = Field(min_length=1, max_length=50)
+
+
+class BatchResult(BaseModel):
+    index: int
+    status: int
+    score: ScoreResponse | None = None
+    detail: str | list[dict] | None = None
 
 
 class StreamRequest(BaseModel):
@@ -203,12 +222,48 @@ def create_app(model: KYAModel | None = None, receipts: "ReceiptLog | str | Path
                 out.update(ready=False, receipts_error=f"{type(exc).__name__}: {exc}")
         return JSONResponse(status_code=200 if out["ready"] else 503, content=out)
 
-    @app.post("/score", response_model=ScoreResponse)
-    def score(req: ScoreRequest | list[Event], request: Request) -> ScoreResponse:
+    def score_session(req: ScoreRequest | list[Event], request: Request, endpoint: str) -> ScoreResponse:
         events = check_session(req if isinstance(req, list) else req.events)
+        seen = {}
+        for event in events:
+            if event.event_id is None:
+                continue
+            previous = seen.setdefault(event.event_id, event)
+            if previous != event:
+                raise HTTPException(status_code=422, detail="Conflicting events share an event_id")
+        events = dedupe_events(events)
+        try:
+            digest = InputDigest(events)
+        except (ValueError, RecursionError) as exc:
+            raise HTTPException(status_code=422, detail="Events must contain finite, UTF-8 JSON values") from exc
         m = get_model()
         resp, out = m.score(events, details=True)
-        return for_caller(receipt(out, resp, events, InputDigest(events), "/score", m), request)
+        return for_caller(receipt(out, resp, events, digest, endpoint, m), request)
+
+    @app.post("/score", response_model=ScoreResponse)
+    def score(req: ScoreRequest | list[Event], request: Request) -> ScoreResponse:
+        return score_session(req, request, "/score")
+
+    @app.post("/score/batch", response_model=list[BatchResult])
+    def score_batch(req: BatchRequest, request: Request) -> list[BatchResult]:
+        event_lists = (item.get("events") if isinstance(item, dict) else item for item in req.sessions)
+        if sum(len(events) for events in event_lists if isinstance(events, list)) > MAX_BATCH_EVENTS:
+            raise HTTPException(status_code=422, detail=f"A batch may contain at most {MAX_BATCH_EVENTS} events")
+        results = []
+        for index, item in enumerate(req.sessions):
+            try:
+                session = score_input.validate_python(item)
+                result = score_session(session, request, "/score/batch")
+            except ValidationError as exc:
+                detail = exc.errors(include_url=False, include_context=False, include_input=False)
+                results.append(BatchResult(index=index, status=422, detail=detail))
+            except HTTPException as exc:
+                if exc.status_code != 422:
+                    raise
+                results.append(BatchResult(index=index, status=422, detail=exc.detail))
+            else:
+                results.append(BatchResult(index=index, status=200, score=result))
+        return results
 
     @app.post("/score/stream", response_model=ScoreResponse)
     def score_stream(req: StreamRequest, request: Request, response: Response) -> ScoreResponse:
@@ -222,11 +277,11 @@ def create_app(model: KYAModel | None = None, receipts: "ReceiptLog | str | Path
                 st = _Stream(m.session(events[0].account_id))
             if st.sc.account_id != events[0].account_id:
                 raise HTTPException(status_code=422, detail="account_id changed within the session")
+            fresh = [e for e in dedupe_events(events) if e.event_id is None or e.event_id not in st.ids]
             streams[req.session_id] = st
             streams.move_to_end(req.session_id)
             while len(streams) > MAX_STREAMS:
                 streams.popitem(last=False)
-            fresh = [e for e in dedupe_events(events) if e.event_id is None or e.event_id not in st.ids]
             late = bool(fresh and st.events and order_key(fresh[0]) < order_key(st.events[-1]))
             if late:  # merge in time order and re-score from the first event; one receipt for the new decision
                 merged = sort_events(st.events + fresh)

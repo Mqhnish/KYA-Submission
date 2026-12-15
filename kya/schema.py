@@ -9,6 +9,7 @@ lengths, timings, coarse key classes and synthetic ids.
 
 from __future__ import annotations
 
+import json
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -127,6 +128,18 @@ class Event(BaseModel):
 
     # escape hatch for experimental attributes; features must not rely on it without a schema change
     meta: dict[str, Any] | None = None
+
+    @field_validator("meta", "client_hints", "headless_hints", mode="before")
+    @classmethod
+    def validate_nested_json(cls, value):
+        # Pydantic's JSON serialization may turn non-finite floats into null.
+        # Validate before coercion so a receipt describes exactly what was accepted.
+        if value is not None:
+            try:
+                json.dumps(value, allow_nan=False, ensure_ascii=False).encode("utf-8")
+            except (TypeError, ValueError, RecursionError) as exc:
+                raise ValueError("expected finite, UTF-8 JSON values") from exc
+        return value
 
     @field_validator("session_id", "account_id", "event_id", "page")
     @classmethod

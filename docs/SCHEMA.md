@@ -17,6 +17,23 @@ event per line, any order), groups by `session_id`, sorts by `ts_ms` and validat
 Unknown fields are rejected (`extra="forbid"`), so producers and consumers cannot drift apart silently. Experimental
 attributes go in `meta` until they are promoted to a real field.
 
+## Scoring endpoints
+
+Send JSON to `POST /score` as either a raw event list or `{"events": [...]}`. To score several independent sessions in one request, send either form for each item in `POST /score/batch`:
+
+```json
+{
+  "sessions": [
+    [{"session_id":"web-1","account_id":"A","ts_ms":1,"type":"page_view","page":"login"}],
+    {"events":[{"session_id":"api-1","account_id":"B","ts_ms":2,"type":"txn_initiate","page":"transfer","source":"server","amount_inr":500,"payee_id":"P1"}]}
+  ]
+}
+```
+
+The batch returns an array in input order. Each item includes its zero-based `index`, `status`, and either a `score` with the same fields as `/score` or an error in `detail`. The HTTP response is 200 for a valid batch envelope, even when some sessions have an item status of 422. The envelope accepts 1–50 sessions and at most 25,000 events in total.
+
+Browser events, mobile events mapped to the same schema, and bank-only transaction records can use all three scoring endpoints. Omit unavailable optional fields. Only report a bank event or a prior payment when the bank can attest to it. For live updates to one session, use `POST /score/stream` with `session_id` and the new `events`.
+
 ## Event fields
 
 | Field | Type | Required | Origin | Meaning |

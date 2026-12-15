@@ -18,6 +18,15 @@ Open [http://127.0.0.1:8000/demo](http://127.0.0.1:8000/demo) when the server st
 
 For each session, read the predicted class, trust score, action and reasons on the dashboard. Use the bank response to establish whether money moved. Both scripts are stand-ins. Neither runs an LLM. Each completed script runs once per launch. To rehearse again, press Ctrl+C, run `make demo` and refresh the page. Each launch has its own logs in the folder printed at startup.
 
+## What to say on stage
+
+| When | Say |
+|---|---|
+| Open the bank | “This is Kagaz Bank. KYA looks at the session and recommends what the bank should do. We’ll check the balance to see what the bank actually did.” |
+| Pay ₹500 by hand | “I’m paying someone I’ve paid before. Here’s the predicted class, trust score and the reason for the decision.” If it asks for a code, add “The bank needs me to confirm this payment before it moves the money.” |
+| Run **Authorised script** | “This script stands in for an agent. Its signed mandate names the payee. The request is for ₹2,500.” If the bank pays, show the debit. |
+| Run **Redirect script** | “The amount is the same, but the script asks to pay a new beneficiary outside the mandate. Here’s the reason on the dashboard. The unchanged balance shows the bank stopped the payment.” Use that last line only if the balance is unchanged. |
+
 ## Check a new session
 
 The [competition brief](../docs/problem-statement.md) requires a scoring function or API and three live sessions. It does not specify a hidden-test runner. A judge could submit a time-ordered event list directly to `POST /score` without opening the bank. With the demo running, try this synthetic request in a second terminal.
@@ -28,6 +37,8 @@ curl -fsS http://127.0.0.1:8000/score -H 'Content-Type: application/json' \
 ```
 
 Check the class, trust score, action, reasons and latency in the response. This endpoint scores the supplied events without making a payment. See the [event schema](../docs/SCHEMA.md) for supported fields.
+
+If an export repeats an identical event with the same `event_id`, batch scoring counts it once. Two different events with the same ID return HTTP 422. Events without an ID are kept individually.
 
 ## Optional checks after setup
 

@@ -42,6 +42,15 @@ To include the optional browser checks, install Chromium and the pinned browser 
 make test
 ```
 
+## Score your own sessions
+
+With `make demo` running, send a JSON file containing one session to `/score`, or send a file containing a `sessions` array to `/score/batch`. Batch responses preserve input order and report validation errors per session. See the [request examples and event schema](docs/SCHEMA.md).
+
+```sh
+curl --fail-with-body -sS http://127.0.0.1:8000/score/batch \
+  -H 'Content-Type: application/json' --data-binary @submission.json
+```
+
 ## Evidence and reproduction
 
 The public demo trains on synthetic development sessions. A20 used private consented sessions and browser runs. It was selected after a result on the same test split, so it needs independent confirmation. The rehearsal model does not reproduce A20 scores.

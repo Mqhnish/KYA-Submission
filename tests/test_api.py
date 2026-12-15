@@ -91,6 +91,63 @@ def _txn_session(amount):
                  payee_new=True)]
 
 
+def test_batch_score_counts_a_retried_transaction_once(client):
+    page, txn = _txn_session(700)
+    txn["event_id"] = "txn-1"
+    baseline = client.post("/score", json=[page, txn]).raise_for_status().json()
+    retried = client.post("/score", json={"events": [txn, page, txn]}).raise_for_status().json()
+    for field in CONTRACT - {"latency_ms", "receipt_id"}:
+        assert retried[field] == baseline[field]
+
+
+def test_batch_score_rejects_conflicting_event_id(client):
+    page, txn = _txn_session(700)
+    txn["event_id"] = "txn-1"
+    response = client.post("/score", json=[page, txn, dict(txn, amount_inr=1700)])
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Conflicting events share an event_id"
+
+
+def test_batch_scores_mixed_sources_and_isolates_bad_items(client):
+    page, txn = _txn_session(700)
+    sparse = [dict(txn, source="server", session_id="new", account_id="new-account")]
+    merchant = [dict(txn, target="merchant", mcc="5411", source="server")]
+    other = [dict(page, session_id="different"), txn]
+    valid = [[page, txn], sparse, merchant]
+    response = client.post("/score/batch", json={"sessions": [
+        valid[0], {"events": valid[1]}, other, None, {"events": valid[2]},
+    ]}).raise_for_status().json()
+    assert [r["index"] for r in response] == list(range(5))
+    assert [r["status"] for r in response] == [200, 200, 422, 422, 200]
+    for single, index in zip(valid, (0, 1, 4)):
+        expected = client.post("/score", json=single).raise_for_status().json()
+        score = response[index]["score"]
+        assert set(score) == CONTRACT
+        for field in CONTRACT - {"latency_ms", "receipt_id"}:
+            assert score[field] == expected[field]
+    assert all(response[i]["score"] is None and response[i]["detail"] for i in (2, 3))
+
+
+@pytest.mark.parametrize("sessions", [[], [None] * 51, [[None] * 25_001]])
+def test_batch_size_limits(client, sessions):
+    assert client.post("/score/batch", json={"sessions": sessions}).status_code == 422
+
+
+def test_nested_non_finite_values_are_rejected_without_poisoning_stream(client):
+    import json
+
+    event = dict(_txn_session(700)[0], session_id="finite-check", meta={"extra": float("nan")})
+    stream = {"session_id": event["session_id"], "events": [event]}
+    headers = {"Content-Type": "application/json"}
+    assert client.post("/score", content=json.dumps([event]), headers=headers).status_code == 422
+    batch = client.post("/score/batch", content=json.dumps({"sessions": [[event]]}), headers=headers)
+    assert batch.raise_for_status().json()[0]["status"] == 422
+    assert client.post("/score/stream", content=json.dumps(stream), headers=headers).status_code == 422
+    event.pop("meta")
+    retry = client.post("/score/stream", json=stream).raise_for_status()
+    assert retry.headers["X-KYA-Revision"] == "1"
+
+
 @pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e308"])
 def test_non_finite_or_huge_amount_is_422_not_500(client, literal):
     import json as _json
