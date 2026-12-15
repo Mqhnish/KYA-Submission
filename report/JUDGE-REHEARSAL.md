@@ -18,6 +18,8 @@ make public-check
 
 Read the last JSON line. Look for 900 valid cases, 100 request checks and an empty safety_failures list. The command exits with an error on a broken contract, an invalid receipt chain or an unsafe mandate decision. Read the action counts as well. These scripted cases test behaviour, and their labels do not establish operator accuracy. The p95 measures scorer latency on this machine.
 
+The default public model can waive a step-up for a previously paid beneficiary. A transfer with only one event and no account history has a ₹1,000 cap. Holds and blocks stand. The bank must supply the payment history flag. The local scoring endpoint accepts caller-supplied events, so a request alone cannot prove that a payee was paid before. See the [synthetic approval checks](APPROVAL-CHECK.md).
+
 ## Check the direct approval profile
 
 For the optional stage-two risk model use this command after setup. It trains on the synthetic training accounts only, runs the public checks and then exercises the 20 short transfers.
@@ -26,7 +28,7 @@ For the optional stage-two risk model use this command after setup. It trains on
 make direct-check
 ```
 
-To present that profile, use the following pair in separate terminals in place of the public pair below. Keep both processes on the same profile. The direct build uses data/dev/public-rehearsal-direct/ and its own bank log.
+To present that profile, use the following pair in separate terminals in place of the public pair below. Keep both processes on the same profile. The direct build uses data/dev/public-rehearsal-v2-direct/ and its own bank log.
 
 ```sh
 make serve-direct
@@ -76,7 +78,7 @@ For a manual transfer, open [Kagaz Bank](http://127.0.0.1:8011) and use a synthe
 
 The dashboard displays the scorer’s recommendation. The bank may offer a separate verification step on a short, single transfer of at most ₹10,000 to a previously paid beneficiary, subject to account, automation and mandate checks. A model hold or block never becomes an automatic approval. A missing decision, mismatched transaction or invalid mandate prevents execution. The demo has no production authentication, durable review queue or external settlement.
 
-Stop each server with Ctrl+C. The local build, bank log and receipt files remain under data/dev/public-rehearsal/. Keep them private. Use a fresh unpacked folder to start over. If a port is busy, use the in-process public check. It opens no listening socket.
+Stop each server with Ctrl+C. The local build, bank log and receipt files remain under data/dev/public-rehearsal-v2/. Keep them private. Use a fresh unpacked folder to start over. If a port is busy, use the in-process public check. It opens no listening socket.
 
 ## What judges can infer
 

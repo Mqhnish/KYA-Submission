@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from hashlib import sha256
 import json
 import os
@@ -11,12 +11,23 @@ from pathlib import Path
 from generator.dataset import write_dataset
 from kya import model
 
-HOME = model.ROOT / "data" / "dev" / "public-rehearsal"
-PROFILE = "synthetic-rehearsal"
+HOME = model.ROOT / "data" / "dev" / "public-rehearsal-v2"
+PROFILE = "synthetic-rehearsal-v2"
 
 
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
+
+
+def public_risk(data):
+    from generator.matched_dev import checked_rows, development_manifest
+    from kya.checkout import fit_transfer_risk
+    train = ((r["meta"], model.decision_prefix(r["events"]))
+             for part, r in checked_rows(data, development_manifest(data)) if part == "train")
+    risk = fit_transfer_risk(train, [10000]).get(10000)
+    if risk is None:
+        raise ValueError("insufficient training evidence for direct approvals")
+    return risk
 
 
 def prepare(home=HOME, *, direct=False):
@@ -32,17 +43,13 @@ def prepare(home=HOME, *, direct=False):
         info = write_dataset(data, seed=831641, scale=.4, development_only=True,
                              assignments_path=home / "no-participants.json")
         fitted = model.train_from_data(data, out_path=None)
-        if direct:
-            from generator.matched_dev import checked_rows, development_manifest
-            from kya.checkout import fit_transfer_risk
-            train = ((r["meta"], model.decision_prefix(r["events"]))
-                     for part, r in checked_rows(data, development_manifest(data)) if part == "train")
-            risk = fit_transfer_risk(train, [10000]).get(10000)
-            if risk is None:
-                raise ValueError("insufficient training evidence for direct approvals")
-            fitted.transfer_risk = risk
-            fitted.ledger_limit = 3000
-            fitted.info.update(transfer_risk=asdict(risk), ledger_limit=fitted.ledger_limit)
+        risk = public_risk(data)
+        fitted.transfer_risk = risk
+        fitted.ledger_limit = 3000 if direct else 0
+        fitted.info.update(transfer_risk=asdict(risk), ledger_limit=fitted.ledger_limit)
+        if not direct:
+            fitted.bare_risk = replace(risk, cap=1000)
+            fitted.info["bare_risk"] = asdict(fitted.bare_risk)
         fitted.info["profile"] = profile
         fitted.save(path)
         record.write_text(json.dumps(dict(profile=profile, sessions=info["sessions"],

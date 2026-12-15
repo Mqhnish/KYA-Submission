@@ -119,3 +119,23 @@ def test_score_accepts_bare_arrays_and_checks_identity(model, tmp_path):
 def test_dataset_target_checks_both_totals(n, h, goal):
     report = dataset_target_row({"split_counts": {"train": {"sessions": n, "human": h}}})
     assert "all simulated" in report and report.endswith(f"| {goal} |")
+
+
+def test_sparse_only_waives_step_up_for_verified_prior_transfer(model):
+    model.bare_risk = TransferRisk(1000, 1000, .004)
+    event = dict(transfer("unseen"), amount_inr=1000)
+
+    def risk(p=.1, codes=(), **changes):
+        state = model.new_state("unseen")
+        txn = {**event, **changes}
+        state.update(txn)
+        return model.checkout_probability(p, txn["amount_inr"], state.features(), codes,
+                                          state.paid_transfer, state.bare_transfer)
+
+    assert risk() == .004
+    assert risk(.99) == .99
+    assert risk(codes=["MANDATE_BAD_SIGNATURE"]) == .1
+    for change in (dict(amount_inr=1001), dict(payee_new=True), dict(payee_new=None),
+                   dict(txn_id=None), dict(source="client"), dict(payee_id=None),
+                   dict(agent_id="agent"), dict(mcc="5999"), dict(target="merchant")):
+        assert risk(**change) == .1
