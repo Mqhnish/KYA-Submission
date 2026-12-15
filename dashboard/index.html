@@ -52,7 +52,7 @@
   .speed { display: flex; align-items: center; gap: var(--s2); color: var(--slate); font-size: var(--t-small); }
   .speed select { min-height: 44px; border: 1.5px solid var(--ink); background: var(--leaf); padding: 0 var(--s2); }
   @media (hover: hover) and (pointer: fine) {
-    .btn:hover { background: #fff; } .btn.primary:hover { background: #3c2163; }
+    .btn:not([aria-pressed="true"]):hover { background: #fff; } .btn.primary:hover { background: #3c2163; }
   }
 
   /* mobile session switcher (toggle buttons; hidden on wide screens where every leaf shows) */
