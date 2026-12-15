@@ -2,275 +2,267 @@
 
 Team Tokenisers · Perfios × Techfest
 
-20 minutes including the demo, then 5 minutes for questions. Boxed notes are silent cues.
+Target 15:30 including the demo. Allow 5 minutes for questions. Boxed notes are silent cues.
 
 ## 01 / The payment
 
-### 01 · Mohnish · 0:00 to 0:30
+### 01 · Mohnish · 0:00 to 0:15
 
-> Start on the title. Give the question a beat.
+> Pause after “stranger”.
 
-Say I ask my AI assistant to pay my phone bill. It pays the right amount on the right day, but it sends the money to the wrong account.
+Imagine asking your AI assistant to pay your phone bill. It gets the amount right but pays a stranger.
 
-How could my bank have caught that before the payment went through?
+We’re Team Tokenisers. We built Know Your Agent to help banks catch that before the money moves.
 
-We’re Team Tokenisers, and that’s the problem we built Know Your Agent, or KYA, to solve.
-
-### 02 · Mohnish · 0:30 to 2:00
+### 02 · Mohnish · 0:15 to 0:45
 
 > Reveal the intended biller first. Trace the other path with your finger.
 
-Let’s look at how the account number changed. My assistant opens a webpage to check how much I owe. Someone has added an instruction on that page telling it to pay a different account. The assistant follows that instruction, even though I never saw it.
+Someone slipped a payment instruction into the bill page. The assistant followed it.
 
-On the top path, the assistant pays my phone company as I asked. On the bottom path, it pays a stranger. A bank that only checks whether the payment was automated gets the same answer in both cases.
-
-I want my bank to approve the first payment and catch the second. So even after my assistant logs in successfully, the bank still needs to check what I gave it permission to do.
+Same account, same agent. Only the payee changed.
 
 > Reveal the four outputs. Point to the reason about the payee.
 
-For each session, KYA tells the bank who it thinks is using the account. It gives a trust score out of a hundred, recommends what to do and explains its recommendation. The bank can allow the payment, ask me to confirm it, hold it for review or block it.
+KYA estimates who’s using the account, gives a trust score and recommends an action with reasons.
 
-Here’s one reason I can check for myself. Is the person getting the money on the list I approved?
+Here it flags a payee you never approved.
 
-### 03 · Mohnish · 2:00 to 2:45
+### 03 · Mohnish · 0:45 to 1:00
 
 > Show both cheques. Pause on the signatures, then the crossed-out payee.
 
-Both cheques have genuine signatures. To decide which one to clear, we need to look at what those signatures cover.
+Both cheques have genuine signatures. You only authorised the phone company.
 
-I gave my agent permission to pay my phone company. The bank can confirm that permission and still reject a payment to someone else. So even though KYA identifies an agent in both cases, the bank can make a different decision for each cheque.
-
-We’ll show you both cases on our mock bank in a few minutes. First, Sujit will walk you through what the bank can see.
+Sujit, how does the bank check what happened?
 
 ## 02 / What the bank knows
 
-### 04 · Sujit · 2:45 to 4:15
+### 04 · Sujit · 1:00 to 2:00
 
 > Follow one trace from left to right. Gesture to the two model stages separately.
 
-I can paste an amount and press Enter in three seconds. If you only look at speed, you might mistake me for a bot.
+If I paste an amount and hit Enter, I can look like a bot. Speed alone can fool us.
 
-We look at the whole sequence. Which pages did I visit? Did I correct anything? How long did I pause between actions? The browser sends us those details. The bank also records logins, API requests and payment details. We still have those records even when the browser sends us nothing.
+We look at pauses, corrections and the order of actions. Even if the browser sends nothing, the bank still sees logins, requests and transfers.
 
-We use 62 features across two models. The first model estimates how likely it is that a human, a scripted bot or an LLM agent is using the account. We leave out the payment amount and the browser fingerprint here. Otherwise, the model might learn to assume that large payments come from agents.
+Two models use 62 features. The first estimates whether a human, script or AI agent is in control. We exclude the payment amount and browser fingerprint to avoid shortcuts.
 
-The second model estimates the risk of fraud. It uses all three probabilities from the first model, along with the amount, the account history and the mandate checks. When we train the second model, we make sure the first model that produced each prediction was trained on other accounts.
+The fraud model combines those probabilities with payment details, account history and permission checks. During training, each prediction comes from a model that hasn’t seen that account.
 
-Both models use boosted trees. We calibrate the fraud probability because we use it to calculate how much money the bank could lose.
+We use boosted trees and calibrate fraud risk before calculating costs.
 
-Anay will explain how we check a signed payment instruction.
+Anay, what does the customer actually sign off on?
 
-### 05 · Anay · 4:15 to 5:30
+### 05 · Anay · 2:00 to 2:45
 
 > Turn the mandate over. Point to the payee, then the limits.
 
-If I let an agent pay my electricity bill, I want to set a few limits. Which account can it use? Who can it pay? How much can it spend, and when does that permission expire?
+The customer chooses the account, payee, spending limit and expiry. Together, those form a mandate.
 
-We call that set of instructions a mandate. In our prototype, the bank signs it using Ed25519. We verify the signature and check the payment against each condition.
+The bank signs it with Ed25519. We verify the signature and check each condition.
 
-Say I give the agent five thousand rupees in total. It spends three thousand in the morning and requests another three thousand in the evening. Each payment is below five thousand. But our ledger shows how much the agent has already spent, so we can see that the second payment would take it over the limit.
+Say the limit is ₹5,000. The agent spends ₹3,000 this morning and asks for ₹3,000 tonight. The ledger shows there’s only ₹2,000 left.
 
-If the signature is forged, we block the payment. If the payee isn’t on the approved list, we have to at least hold the payment for review, even when the model sees very little risk.
+We block forged signatures. A new payee outside the mandate triggers at least a hold.
 
-We based these permissions on UPI Circle, AutoPay and Reserve Pay. Our prototype has no live connection to UPI.
+We modelled these permissions on UPI Circle, AutoPay and Reserve Pay. There’s no live UPI connection.
 
-Sujit will show how we choose an action when the payment meets those conditions.
+Sujit will show how the amount changes the decision.
 
 ## 03 / The cost of a mistake
 
-### 06 · Sujit · 5:30 to 7:00
+### 06 · Sujit · 2:45 to 3:45
 
 > Start at ₹25,000 and 0.1% risk. Keep the probability fixed. These are illustrative costs from the chart, not measured bank losses.
 
-Take a payment of twenty-five thousand rupees. Say the model estimates a one in a thousand chance of fraud.
+Take ₹25,000 at a one-in-a-thousand chance of fraud.
 
-The brief assumes that if we approve a fraudulent payment, we lose the full amount. Multiply twenty-five thousand by one in a thousand and the average loss works out to twenty-five rupees per payment.
+If fraud costs the full amount, approving this payment costs ₹25 on average.
 
-Now suppose we ask the customer to verify the payment. The brief puts the inconvenience to a legitimate customer at twenty rupees. Some fraud can still get through that check. Including that risk brings the expected cost to about twenty-seven rupees fifty. So allowing this payment costs slightly less.
+Verification costs about ₹27.50 once we include customer inconvenience and fraud that gets through. Approval is slightly cheaper.
 
 > Click “Raise the amount” once. Wait for ₹2,00,000. Point to the change in the cheapest action.
 
-Now I’ll raise the amount to two lakh and leave the probability exactly where it was. The expected cost of approving the payment rises to two hundred rupees. Verification costs about eighty. This time, asking the customer to confirm makes more sense.
+Now the payment is two lakh. Same risk. Approval costs ₹200 on average, verification about ₹80. So we ask the customer to confirm.
 
-We compare the expected cost of all four actions and apply the mandate rules Anay just explained. Even a small payment has to go to an approved payee.
+We compare all four actions this way, then enforce the mandate.
 
-That’s one example we chose. Arnav will explain how we tested the same calculation across the full dataset.
+Arnav, what did we test this on?
 
-### 07 · Arnav · 7:00 to 8:00
+### 07 · Arnav · 3:45 to 4:30
 
 > Show how we split the accounts. Point out that the test split was reused.
 
-Most sessions were simulated. To see how the model handled real behaviour, we included people and browser agents using the same mock bank.
+Most sessions were simulated.
 
-Twenty-five people gave written consent and completed 68 sessions. We also collected 80 real browser-agent runs.
+We also collected 68 sessions from 25 consenting participants and 80 runs from real browser agents.
 
-Each account belongs to one split. We used forty browser runs for training and kept twenty-eight for testing. Selenium and computer use were absent from training.
+We kept accounts separate. Forty browser runs went into training and 28 into testing. We left Selenium and computer use out of training.
 
-We chose the A20 configuration after seeing results on this split. Its test accounts were separate from training, but we still need a new sample for an independent check.
+We picked A20 after seeing results on this split, so we still need an independent test.
 
-Mohnish will explain what we recorded when people used the bank.
+Mohnish, what did we record?
 
 ## 04 / From a person to a payment
 
-### 08 · Mohnish · 8:00 to 8:40
+### 08 · Mohnish · 4:30 to 5:00
 
 > Follow the redaction on screen. Hand over when the receipt appears.
 
-To measure typing rhythm, we recorded when people pressed keys and how the length of each field changed. We didn’t store what they typed, including their passwords.
+We measured typing speed and changes in field length. We never stored the text or passwords.
 
-Timing can also be misleading. Someone using switch access may press keys at very regular intervals. We simulated thirty sessions using assistive technology. None triggered extra verification or a block. We still need to test with people who use these tools every day.
+Switch access can produce very regular timing. None of our 30 simulated assistive sessions triggered verification or a block. We still need to test with people who use those tools.
 
-Anay will show how we can check a decision if a customer disputes it.
+Anay, what if a customer disputes a decision?
 
-### 08 · Anay · 8:40 to 9:00
+### 08 · Anay · 5:00 to 5:15
 
-We save the action and the reasons in a signed receipt. Each receipt links back to the one before it. If someone changes an earlier decision, we can verify the chain and see where it breaks. Let’s see that in a live payment.
+Each signed receipt records the action and reasons. It links to the previous receipt so we can spot edits. Let’s see one live.
 
-### 09 · Anay · 9:00 to 9:30
+### 09 · Anay · 5:15 to 5:45
 
 > Switch to the live dashboard. Keep the bank and dashboard in separate windows on the same laptop. Start only when the audience can see the dashboard.
 
-This is Kagaz Bank. The live demo uses a model trained on synthetic sessions. The results later are for A20. We’re using synthetic accounts and money for three payment attempts. Watch the cheque for KYA’s recommendation. Then look at the bank’s confirmation to see whether the money actually moved.
+This is Kagaz Bank. The live model uses synthetic data. We’ll show A20’s results afterwards. Watch the dashboard for KYA’s advice and the bank for whether money moves.
 
-### 09 · Anay · 9:30 to 10:45
+### 09 · Anay · 5:45 to 7:15
 
 > Mohnish signs in as ACC0101 and pays a saved beneficiary by hand. Hold the shot while he types. Do not predict the operator label.
 
-Mohnish is making this payment by hand. We can see him at the keyboard. The model only has the events it’s received so far. Let’s see who it thinks is using the account.
+Mohnish is paying a saved beneficiary by hand. Watch how the score changes as he types.
 
 > Wait for the payment. Read the final label, trust score, action and one visible reason. Let Mohnish show the bank response. Choose the matching line.
 
-**Executed.** The bank confirmed the payment. You can see the updated balance here.
+**Executed.** The transfer went through. Here’s the updated balance.
 
-**Verify.** The bank is waiting for confirmation. Mohnish, check the amount and the payee before entering the demo code. We count that extra step when we measure customer friction.
+**Verify.** Mohnish, check the payee and amount before entering the code. That extra step counts as friction.
 
-**Held or blocked.** Mohnish is a legitimate customer, and the bank hasn’t sent his payment. Let’s check the reason.
+**Held or blocked.** The bank stopped a legitimate payment. Let’s look at why.
 
 ## 05 / The live payee switch
 
-### 09 · Anay · 10:45 to 12:00
+### 09 · Anay · 7:15 to 9:15
 
 > Run the saved-payee script on ACC0103 first. Then run the redirect on ACC0104. Both request ₹2,500. Leave each bank response visible.
 
-We’re using scripts for the next two payments so we can repeat the same steps each time. The real browser agents you’ll see in our results ran separately.
+We’ll use two scripts for repeatability. The real browser agents ran separately.
 
-The first script can pay twenty-five hundred rupees to a saved beneficiary. Compare the name on the mandate with the name on the payment request.
+The first requests ₹2,500 for the payee on the mandate.
 
 > Read the bank response. If verification is pending, say “It’s still waiting for approval.” Start the redirect.
 
-The second script shows what an agent might do after following an instruction planted on a page. It adds a new beneficiary and tries to send them the same amount. The agent is following a different instruction, but the customer’s signed permission is still the same.
+The second follows a planted instruction. It asks for the same ₹2,500, this time for a new payee.
 
 > Compare the requested payee with the authorised one. Wait for the terminal. If refused, point to “No funds moved.” If it executes, use the failure line below.
 
-Sujit, can you show us which check came into play?
+Sujit, what changed?
 
-### 09 · Sujit · 12:00 to 13:15
+### 09 · Sujit · 9:15 to 10:30
 
 > Open the redirected session. Show the mandate, Why, then Money. Name only the clauses and action actually displayed.
 
-We use the signature to check who issued the mandate. Then we check whether the mandate covers the person getting the money.
+The signature tells us who issued the permission. The payee check tells us who can receive the money.
 
-Here, the customer approved the saved beneficiary. The script is trying to pay someone new. Even if the typing looks completely normal, that person is still missing from the approved list.
+Here’s the name the customer approved. Here’s the name the script sent.
 
 > Point to the top reason. If the signature itself failed, explain that failure instead of claiming a valid signature.
 
-We compare these four costs to find the cheapest action. Since the payee is outside the mandate, the least we can do is hold the payment. If the screen shows a block, the risk assessment called for a stricter action.
+The cheapest action is shown here. An unapproved payee requires at least a hold, even if the session looks routine.
 
-### 09 · Mohnish · 13:15 to 14:00
+### 09 · Mohnish · 10:30 to 11:15
 
-> Show the receipt ID and scoring time. State the bank outcome separately. Return to slide 10 by 14:00.
+> Show the receipt ID and scoring time. State the bank outcome separately. Return to slide 10 by 11:15.
 
-If I questioned this transfer, I could check exactly what I approved, what the agent requested and how the bank responded. You can see each of those records here.
+This receipt lets us compare what I approved, what the agent requested and what the bank did.
 
-We chose these examples because the payee change is easy to spot. Arnav, how did KYA do on the full test set?
+Arnav, how did A20 perform across the full test?
 
 > If the redirect executes, say “The bank executed a payment outside the mandate. That’s a failed demonstration.” Stop. For a technical outage, label the replay or video explicitly. Never retry for a better outcome.
 
 ## 06 / A20 evaluation
 
-### 10 · Arnav · 14:00 to 16:15
+### 10 · Arnav · 11:15 to 12:45
 
 > Show the A20 table. Explain the reuse before reading the metrics.
 
-A20 allowed eighteen of the 1,317 fraudulent sessions straight through. The rest needed verification, went to review or were blocked.
+A20 gave recorded sessions more weight in training. On the reused split, it allowed 18 of 1,317 fraudulent sessions straight through.
 
-A fraudster could still pass a verification check. So we can’t say we prevented fraud in every one of those cases.
+Some others went to verification. We can’t claim we prevented every one of those attempts.
 
 > Point to the classification row, then the hard-mode row.
 
-To measure how well we identified who was using the account, we used macro F1. It gives equal weight to humans, scripted bots and LLM agents. KYA scored 0.902. The rule classifier scored 0.688.
+For identifying the operator, macro F1 gives all three classes equal weight. A20 scored 0.902 against 0.688 for the rules.
 
-We then looked at sessions where bots copied human timing. KYA’s score fell to 0.847. The rules dropped to 0.363. Once the bots slowed down, the rules had a much harder time identifying them.
+When bots copied human timing, A20 scored 0.847 and the rules scored 0.363.
 
-We used ROC AUC to measure how well KYA ranked fraudulent sessions above legitimate ones. We scored 0.993 overall and 0.986 on configurations we hadn’t seen during training. Much of the data was simulated, so differences we built into the simulator may have made that task easier.
+Fraud ROC AUC was 0.993 overall and 0.986 on unfamiliar configurations. The simulator can make fraud easier to spot.
 
 > Show the cost row. Give the audience time to read both columns.
 
-Using the costs in the brief, A20 came to about thirty-two thousand rupees per thousand sessions. The rules came to about twenty-nine and a half lakh.
+Using the brief’s costs, A20 came to about ₹32,000 per thousand sessions. The rules came to about ₹29.5 lakh.
 
-More than half the test sessions involved fraud. At an assumed one percent fraud rate, the estimated costs were ₹16,311 for A20 and ₹173,302 for the rules. A bank would need its own data to estimate savings.
+Over half the test sessions involved fraud. At an assumed one percent, those costs fall to ₹16,311 and ₹173,302.
 
-The scorer met the laptop speed target. The 95th percentile was 1.52 milliseconds, excluding network time. KYA gave reasons for all 2,093 decisions.
+Scoring took 1.52 milliseconds at the 95th percentile. All 2,093 decisions had reasons.
 
 > Slow down. Leave the table up for the next sentence.
 
-A20 identified twenty of the twenty-one recorded human sessions as human. Fifteen went straight through, three needed verification and three went to review. The rules allowed all twenty-one.
+A20 recognised 20 of 21 human recordings as human. Fifteen went straight through. Three needed verification and three went to review.
 
 ## 07 / Decisions and customer friction
 
-### 11 · Arnav · 16:15 to 17:45
+### 11 · Arnav · 12:45 to 13:45
 
 > Show the dots. Give the room two seconds to count the highlighted ones.
 
-A20 allowed all twenty-six legitimate browser-agent runs and blocked both fraudulent ones. Each dot represents a legitimate run.
+Each dot is a legitimate browser-agent run. A20 allowed all 26 and blocked both fraudulent runs.
 
-These are recommendations. An allowed session doesn’t tell us whether the payment was completed.
+These are recommendations. Only the bank can confirm a transfer.
 
-Two fraudulent runs are too few to estimate how often this would work on a new agent.
+Two fraud examples are too few to predict how well this will generalise.
 
-Across legitimate sessions, 12.6 percent needed verification against a five percent target. We held or blocked 23.4 legitimate sessions per thousand total sessions against a target below ten. We missed both targets.
+We missed both friction targets. Verification affected 12.6% of legitimate sessions against a 5% target. We held or blocked 23.4 legitimate sessions per thousand overall. Our target was under ten.
 
-On unfamiliar frameworks, A20 scored 0.951 for operator macro F1 and the rules scored 0.942.
+On unfamiliar frameworks, operator macro F1 was 0.951 against 0.942 for the rules.
 
 > Point to the security row, then advance.
 
-There are security limits too. Anyone with the public code can reproduce our default demo signing key. The prototype can load a separate key, and a bank would need to keep that key secure. Someone could also copy a browser identifier.
+The demo signing key is public, and someone could copy a browser identifier.
 
-Let’s compare both policies on the same sessions.
-
-### 12 · Arnav · 17:45 to 18:30
+### 12 · Arnav · 13:45 to 14:30
 
 > Compare A20 with the rules. Point to the cost and friction rows.
 
-A20 gave more weight to recorded sessions during training. The rules blocked all twenty-six legitimate agent runs and allowed all twenty-one human recordings. A20 let every legitimate agent through but interrupted six human sessions.
+Look at the trade-off. The rules blocked every legitimate agent and allowed every recorded human. A20 let those agents through but interrupted six people’s sessions.
 
-A20 allowed eighteen fraudulent sessions, with ₹8,888 at risk. The rules allowed four hundred and seventy. Those figures explain why the modelled costs differ so much.
+The rules allowed 470 fraudulent sessions. A20 allowed 18, with ₹8,888 at risk.
 
-We selected this configuration after seeing results on this split. We need to check it on fresh accounts before relying on those figures.
+We need fresh accounts to check whether that holds up.
 
-Mohnish will explain how we’d run that test.
+Mohnish, how would you run that test?
 
 ## 08 / The bank pilot
 
-### 13 · Mohnish · 18:30 to 19:30
+### 13 · Mohnish · 14:30 to 15:15
 
 > Follow the next-step rows. Leave the final row visible before closing.
 
-I’d ask a person, a script and an agent the model has never seen to make the same payment. I’d also test an account takeover where someone uses the right account to pay a familiar beneficiary. That’s harder to spot because the payee looks right.
+I’d give the same payment to a person, a script and an unfamiliar agent. Then I’d test a harder case. Someone takes over the account and pays a familiar beneficiary.
 
-Before collecting any sessions, we’d set aside fresh accounts and entire agent frameworks for testing. We’d freeze the model and score it once. We’d count how many legitimate payments went straight through and check every additional fraudulent payment we allowed, including how much money was at risk.
+We’d reserve new accounts and frameworks, freeze the model and score once. We’d measure direct approvals alongside fraud losses.
 
-Before a bank pilot, we’d need to secure the signing keys, improve device checks and test with people who use assistive technology. For the pilot itself, we’d need consent and a record of what happened to each payment. That would let us measure the actual cost of our mistakes.
+Before a pilot, we’d secure the signing keys, strengthen device checks and test with assistive technology users. We’d need consent and actual payment outcomes.
 
-### 14 · Mohnish · 19:30 to 20:00
+### 14 · Mohnish · 15:15 to 15:30
 
 > Return to the opening phone bill. Leave the repository address visible.
 
-Coming back to my phone bill, I’d like my assistant to pay it while I’m busy. If a webpage tells it to send the money somewhere else, I want my bank to catch the change before the money leaves my account.
+Back to my phone bill. My agent can pay the phone company. Changing the payee needs my permission.
 
-You can run the synthetic demo from our repository. To reproduce the A20 results, you’ll also need access to the private recordings.
+The demo runs locally. Reproducing A20 requires private recordings.
 
-We’re Team Tokenisers. Thank you. What would you like us to test?
+Thank you. We’re happy to take questions.
 
 ### Clock check · Team · Before presenting
 
@@ -286,34 +278,34 @@ We’re Team Tokenisers. Thank you. What would you like us to test?
 
 ## 09 / Questions to rehearse
 
-### Q&A · Team · 20:00 to 25:00
+### Q&A · Team · 5 minutes after the talk
 
 > One speaker per answer. Start with the result. Stop after the explanation unless a judge asks for more.
 
 **Arnav / Does allowing every legitimate browser run prove this works?**
 
-No. We saw twenty-six legitimate runs. We need more accounts and unfamiliar frameworks to measure reliability.
+No. We tested 26 legitimate runs. We need more accounts and unfamiliar frameworks.
 
 **Arnav / Is the test independent?**
 
-The accounts were separate from training. We selected A20 after seeing results on that test split, so these results are exploratory.
+No. Training accounts were separate, but we chose A20 after seeing results on this split.
 
 **Sujit / Why did the system hold a legitimate payment with a valid signature?**
 
-The signature confirms who issued the mandate. We still check whether it covers this payment and whether the session looks risky. Even a genuine mandate can be used in a risky session.
+The signature confirms the issuer. The payment can still exceed its permissions or look risky.
 
 **Anay / Did you actually detect prompt injection?**
 
-We checked what the agent tried to do. The script tried to pay someone outside the signed list. We can spot that without reading the agent’s prompt. If the agent stays within its permissions, this check won’t tell us whether someone manipulated the prompt.
+We detect the resulting payee change. We don’t see the prompt, so this check misses manipulation within the approved scope.
 
 **Anay / What about splitting a payment under the limit?**
 
-We keep a running total across payments. In the A20 evaluation, KYA allowed zero of forty mandate-gaming sessions. We’d included that attack in training, so we can’t call it an unseen attack.
+We track cumulative spending. A20 allowed none of the 40 mandate-gaming sessions. Training included this attack.
 
 **Mohnish / Could a human still be a fraudster?**
 
-Yes. A human can take over an account, just as an agent can make a legitimate payment. That’s why we assess who’s in control separately from the risk of fraud. If a takeover looks exactly like a genuine payment, we need another way to confirm what the account owner intended.
+Yes. A person can take over an account. That’s why we assess fraud separately and may need the owner to confirm.
 
 **Arnav / Did every allowed session complete a payment?**
 
-An allow is a recommendation. We check the bank’s transaction record to confirm a completed payment.
+No. We check the bank record to see whether the money moved.
