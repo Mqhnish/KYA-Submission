@@ -50,6 +50,7 @@ EventType = Literal[
 
 AGENT_CLASSES = ("human", "scripted_bot", "llm_agent")
 ACTIONS = ("allow", "step_up", "hold", "block")
+MAX_SAFE_INTEGER = 2**53 - 1  # Browser JSON integers must round-trip exactly.
 MAX_AMOUNT_INR = 1e10  # INR 1,000 crore: far above any single retail payment; larger values are input errors
 AgentClass = Literal["human", "scripted_bot", "llm_agent"]
 Action = Literal["allow", "step_up", "hold", "block"]
@@ -86,16 +87,16 @@ class Event(BaseModel):
     # required
     session_id: str = Field(min_length=1, max_length=128)
     account_id: str = Field(min_length=1, max_length=64)
-    ts_ms: int = Field(ge=0, description="Unix epoch time in milliseconds")
+    ts_ms: int = Field(ge=0, le=MAX_SAFE_INTEGER, description="Unix epoch time in milliseconds")
     type: EventType
     page: str = Field(min_length=1, max_length=64)
     target: str | None = Field(default=None, max_length=128)
 
     # keystroke / input (counts and timings only, never content)
-    key_interval_ms: int | None = Field(default=None, ge=0)
+    key_interval_ms: int | None = Field(default=None, ge=0, le=MAX_SAFE_INTEGER)
     key_phase: Literal["down", "up"] | None = None
     key_class: Literal["char", "backspace", "enter", "tab", "nav", "other"] | None = None
-    value_len: int | None = Field(default=None, ge=0)
+    value_len: int | None = Field(default=None, ge=0, le=MAX_SAFE_INTEGER)
     key_timing: KeyTiming | None = None  # opt-in logger totals; no feature reads them
 
     # transaction
@@ -122,16 +123,23 @@ class Event(BaseModel):
     # delivery (live path only; the generator does not set them and no feature reads them)
     event_id: str | None = Field(default=None, min_length=1, max_length=96,
                                  description="unique per event; a resent event keeps its id, so readers drop repeats")
-    seq: int | None = Field(default=None, ge=0, description="emitter's per-session counter; orders same-ms events")
+    seq: int | None = Field(default=None, ge=0, le=MAX_SAFE_INTEGER, description="emitter's per-session counter; orders same-ms events")
 
     # escape hatch for experimental attributes; features must not rely on it without a schema change
     meta: dict[str, Any] | None = None
 
-    @field_validator("amount_inr", mode="before")
+    @field_validator("session_id", "account_id", "event_id", "page")
     @classmethod
-    def reject_boolean_amount(cls, value):
+    def reject_blank_identifier(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("expected a nonblank identifier")
+        return value
+
+    @field_validator("amount_inr", "ts_ms", "seq", "key_interval_ms", "value_len", mode="before")
+    @classmethod
+    def reject_boolean_number(cls, value):
         if isinstance(value, bool):
-            raise ValueError("amount_inr cannot be a boolean")
+            raise ValueError("expected a number, received a boolean")
         return value
 
     @model_validator(mode="after")

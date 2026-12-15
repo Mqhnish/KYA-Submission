@@ -51,6 +51,11 @@ attributes go in `meta` until they are promoted to a real field.
 | `seq` | int ≥ 0 or null | no | added | Live path only. The logger's per-session counter. Orders events that share a `ts_ms` (`kya.schema.order_key`); events without it sort by `ts_ms` alone, in their original order, as before. |
 | `meta` | dict | no | added | Escape hatch for experimental attributes. Features must not depend on it without a schema change. On a client `page_view` of a consented recording it holds the pseudonymous codes from the URL, `{"participant": "P07", "task": "T2"}` (see `generator/humans/README.md`). |
 
+Session IDs, account IDs, page names and supplied event IDs must contain a non-whitespace character.
+KYA preserves the original string so distinct IDs stay distinct. Equal timestamps are valid.
+For browser interoperability, `ts_ms`, `seq`, `value_len` and `key_interval_ms` have an upper bound of
+9,007,199,254,740,991. These fields and `amount_inr` reject JSON booleans.
+
 ### Event types
 
 | `type` | Origin | Written by | Notes |

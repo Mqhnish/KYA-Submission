@@ -35,3 +35,31 @@ def test_invalid_transfer(amount, payee):
 def test_cost_matrix_requires_finite_values(value):
     with pytest.raises(ValueError):
         CostMatrix(legit={**DEFAULT_COSTS.legit, "hold": value})
+
+
+def minimal_event(**changes):
+    fields = dict(session_id="s", account_id="a", ts_ms=0, page="login", type="login")
+    return Event.model_validate({**fields, **changes})
+
+
+@pytest.mark.parametrize("field", ["session_id", "account_id", "event_id", "page"])
+def test_whitespace_identifiers(field):
+    with pytest.raises(ValidationError):
+        minimal_event(**{field: " \t\u2003"})
+
+
+@pytest.mark.parametrize("field", ["ts_ms", "seq", "value_len", "key_interval_ms"])
+@pytest.mark.parametrize("bad", [True, False, 2**53, 10**400])
+def test_invalid_telemetry_integers(field, bad):
+    with pytest.raises(ValidationError):
+        minimal_event(**{field: bad})
+
+
+def test_sparse_session_preserves_tied_events_and_distinct_ids():
+    from kya.schema import Session
+
+    first = minimal_event(event_id="e1", seq=0)
+    second = minimal_event(event_id="e2", seq=1, type="logout")
+    assert Session(events=[first, second]).events == [first, second]
+    with pytest.raises(ValidationError):
+        Session(events=[first, minimal_event(account_id="a ")])
