@@ -1330,7 +1330,7 @@ onEnter(el,()=>{place()});}
  const spec=(title,who,ticks,pay)=>`<div class="hang"><i class="str"></i><div class="spec"><h3>${title}</h3><p class="who">${who}</p>${trace(ticks)}<p class="pay">${pay}</p><div class="slot">See dashboard</div></div></div>`;
  const legend=D.stamps.map((_,i)=>stamp(i)+`<b>${D.actions[i]}</b>`).join('');
  const el=slide('','Anay, Sujit, Mohnish',printCanvas()+
- `<div class="bill"><h1>Kagaz<em>Bank.</em></h1><p>Three live attempts on synthetic accounts. Check trust on the dashboard and payment status at the bank.</p><div class="legend">${legend}</div></div>
+ `<div class="bill"><h1>Kagaz<em>Bank.</em></h1><p>Direct approvals in synthetic tests<br><b>64 / 100</b> with only a bank event<br><b>141 / 200</b> human-style sessions</p><div class="legend">${legend}</div></div>
  <div class="rail">${
   spec('A human','Mohnish, typing by hand',human,'Pays a saved payee')+
   spec('An authorised agent','Scripted stand-in',agent,'Requests ₹2,500 for a saved payee')+
@@ -1584,7 +1584,7 @@ const cues=[
 <p>Each signed receipt records the action and reasons. It links to the previous receipt so we can spot edits. Let’s see one live.</p>`,
 `<h3>09 · Anay · 5:15 to 5:45</h3>
 <p class="direction">Switch to the live dashboard. Keep the bank and dashboard in separate windows on the same laptop. Start only when the audience can see the dashboard.</p>
-<p>This is Kagaz Bank. The live model uses synthetic data. We’ll show A20’s results afterwards. Watch the dashboard for KYA’s advice and the bank for whether money moves.</p><h3>09 · Anay · 5:45 to 7:15</h3>
+<p>These are synthetic checks on the demo model. With just one bank event, KYA approved 64 transfers and held 36. A20 is a separate study. Watch the dashboard for the decision and the bank for whether money moves.</p><h3>09 · Anay · 5:45 to 7:15</h3>
 <p class="direction">Mohnish signs in as ACC0101 and pays a saved beneficiary by hand. Hold the shot while he types. Do not predict the operator label.</p>
 <p>Mohnish is paying a saved beneficiary by hand. Watch how the score changes as he types.</p>
 <p class="direction">Wait for the payment. Read the final label, trust score, action and one visible reason. Let Mohnish show the bank response. Choose the matching line.</p>

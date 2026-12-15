@@ -55,7 +55,7 @@
  const spec=(title,who,ticks,pay)=>`<div class="hang"><i class="str"></i><div class="spec"><h3>${title}</h3><p class="who">${who}</p>${trace(ticks)}<p class="pay">${pay}</p><div class="slot">See dashboard</div></div></div>`;
  const legend=D.stamps.map((_,i)=>stamp(i)+`<b>${D.actions[i]}</b>`).join('');
  const el=slide('','Anay, Sujit, Mohnish',printCanvas()+
- `<div class="bill"><h1>Kagaz<em>Bank.</em></h1><p>Three live attempts on synthetic accounts. Check trust on the dashboard and payment status at the bank.</p><div class="legend">${legend}</div></div>
+ `<div class="bill"><h1>Kagaz<em>Bank.</em></h1><p>Direct approvals in synthetic tests<br><b>64 / 100</b> with only a bank event<br><b>141 / 200</b> human-style sessions</p><div class="legend">${legend}</div></div>
  <div class="rail">${
   spec('A human','Mohnish, typing by hand',human,'Pays a saved payee')+
   spec('An authorised agent','Scripted stand-in',agent,'Requests ₹2,500 for a saved payee')+

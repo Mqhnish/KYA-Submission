@@ -54,18 +54,39 @@ def validation(base, data, profiles):
     return gains
 
 
-def main(root):
+def main(root, partial=False, agreement=False):
     data = root / "public"
     generate(data, 831641)
     base = model.train_from_data(data, None)
     risk = public_risk(data)
     print(risk)
     candidates = {}
-    for cap in (250, 1000, 3000):
+    if partial:
+        from demo.public import fit_partial
+        base.transfer_risk = risk
+        base.bare_risk = replace(risk, cap=1000)
+        base.ledger_limit = 0
+        classifier = fit_partial(data, base)
+        for cap in (1000, 5000, 10000):
+            candidate = copy.copy(base)
+            candidate.partial_model = classifier
+            candidate.partial_limit = cap
+            candidates[cap] = candidate
+    else:
+        for cap in (250, 1000, 3000):
+            candidate = copy.copy(base)
+            candidate.transfer_risk = risk
+            candidate.bare_risk = replace(risk, cap=cap)
+            candidates[cap] = candidate
+    if agreement:
+        from demo.public import fit_agreement
+        v2 = base
+        base = candidates[10000]
         candidate = copy.copy(base)
-        candidate.transfer_risk = risk
-        candidate.bare_risk = replace(risk, cap=cap)
-        candidates[cap] = candidate
+        candidate.agreement_model = fit_agreement(base)
+        candidates = {10000: candidate}
+        if not validation(v2, data, candidates):
+            raise SystemExit("Failed v2 comparison")
     gains = validation(base, data, candidates)
     for kind in ("human", "sparse", "redirect", "mandate"):
         cases = [scenario(kind, i) for i in range(COUNTS[kind])]
@@ -73,7 +94,7 @@ def main(root):
         for cap, candidate in candidates.items():
             acts = [candidate.score(e).action for e in cases]
             print(kind, cap, ref.count("allow"), acts.count("allow"))
-            if kind in ("redirect", "mandate"):
+            if kind in ("redirect", "mandate") or (agreement and kind == "human"):
                 failed = acts != ref
             else:
                 failed = acts.count("allow") <= ref.count("allow")
@@ -83,9 +104,12 @@ def main(root):
         raise SystemExit("No eligible candidate")
     cap = max(gains, key=lambda c: (gains[c], -c))
     print("Selected", cap)
-    for seed in (913421, 913423):
+    seeds = (917101, 917103, 917105) if partial else (913421, 913423)
+    for seed in ((918301, 918303, 918305) if agreement else seeds):
         data = root / str(seed)
         generate(data, seed)
+        if agreement and not validation(v2, data, candidates):
+            raise SystemExit("Failed fresh v2 comparison")
         if not validation(base, data, {cap: candidates[cap]}):
             raise SystemExit("Failed independent safety check")
 
@@ -104,5 +128,10 @@ def main(root):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--partial", action="store_true", help="compare partial-session models against v2")
+    parser.add_argument("--agreement", action="store_true", help="check second model against v2 and partial")
+    args = parser.parse_args()
     with TemporaryDirectory() as root:
-        main(Path(root))
+        main(Path(root), args.partial or args.agreement, args.agreement)

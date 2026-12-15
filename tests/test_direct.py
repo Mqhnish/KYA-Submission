@@ -139,3 +139,35 @@ def test_sparse_only_waives_step_up_for_verified_prior_transfer(model):
                    dict(txn_id=None), dict(source="client"), dict(payee_id=None),
                    dict(agent_id="agent"), dict(mcc="5999"), dict(target="merchant")):
         assert risk(**change) == .1
+
+
+def test_partial_transfer_requires_agreement_and_bank_evidence(model):
+    class Estimate:
+        def __init__(self, value):
+            self.value = value
+
+        def predict_proba(self, rows):
+            return np.array([[1 - self.value, self.value] for _ in rows])
+
+    model.partial_model = Estimate(.001)
+    model.partial_limit = 10000
+    model.ledger_limit = 0
+
+    def check(p=.7, codes=(), **changes):
+        event = {**transfer("unknown"), **changes}
+        state = model.new_state("unknown")
+        state.update(event)
+        return model.checkout_probability(p, event["amount_inr"], state.features(), codes,
+                                          state.paid_transfer, state.bare_transfer)
+
+    assert check() == .7
+    model.agreement_model = Estimate(.1)
+    assert check() == .7
+    model.agreement_model = Estimate(.002)
+    assert check() == .002
+    assert check(.9) == .9
+    assert check(codes=["MANDATE_BAD_SIGNATURE"]) == .7
+    for change in (dict(amount_inr=10001), dict(payee_new=True), dict(payee_new=None),
+                   dict(txn_id=None), dict(source="client"), dict(agent_id="agent"),
+                   dict(user_agent="python-requests/2.31"), dict(mcc="5999")):
+        assert check(**change) == .7

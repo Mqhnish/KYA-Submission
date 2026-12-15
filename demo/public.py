@@ -11,8 +11,8 @@ from pathlib import Path
 from generator.dataset import write_dataset
 from kya import model
 
-HOME = model.ROOT / "data" / "dev" / "public-rehearsal-v2"
-PROFILE = "synthetic-rehearsal-v2"
+HOME = model.ROOT / "data" / "dev" / "public-rehearsal-v3"
+PROFILE = "synthetic-rehearsal-v3"
 
 
 def digest(path):
@@ -28,6 +28,39 @@ def public_risk(data):
     if risk is None:
         raise ValueError("insufficient training evidence for direct approvals")
     return risk
+
+
+def fit_partial(data, fitted):
+    """Give each training session unit weight across its observed and masked views."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from eval.dev_direct import views
+    from generator.matched_dev import checked_rows, development_manifest
+
+    x, y, weights = [], [], []
+    for part, row in checked_rows(data, development_manifest(data)):
+        if part != "train":
+            continue
+        vectors = [v for name, v, _ in views(fitted, row) if name in ("full", "server", "transaction")]
+        for vector in vectors:
+            x.append(vector)
+            y.append(int(row["meta"]["is_fraud"]))
+            weights.append(1 / len(vectors))
+    return HistGradientBoostingClassifier(max_iter=100, max_leaf_nodes=15, l2_regularization=1,
+                                          early_stopping=False, random_state=0).fit(x, y, sample_weight=weights)
+
+
+def fit_agreement(fitted):
+    import copy
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as root:
+        other = Path(root) / "development"
+        write_dataset(other, seed=918201, scale=.4, development_only=True,
+                      assignments_path=other / "no-participants.json")
+        context = copy.copy(fitted)
+        context.histories = model.load_histories(other / "history.json")
+        context.ledgers = model.load_ledgers(other / "history.json")
+        context.registry = model.load_registry(other / "registry.json")
+        return fit_partial(other, context)
 
 
 def prepare(home=HOME, *, direct=False):
@@ -50,6 +83,10 @@ def prepare(home=HOME, *, direct=False):
         if not direct:
             fitted.bare_risk = replace(risk, cap=1000)
             fitted.info["bare_risk"] = asdict(fitted.bare_risk)
+            fitted.partial_model = fit_partial(data, fitted)
+            fitted.partial_limit = 10000
+            fitted.agreement_model = fit_agreement(fitted)
+            fitted.info.update(partial_limit=fitted.partial_limit, agreement_seed=918201)
         fitted.info["profile"] = profile
         fitted.save(path)
         record.write_text(json.dumps(dict(profile=profile, sessions=info["sessions"],

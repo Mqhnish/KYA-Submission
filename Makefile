@@ -50,6 +50,6 @@ bank-direct:
 	$(PY) -m demo.public --bank --direct
 
 .PHONY: verify-receipts
-RECEIPTS ?= data/dev/public-rehearsal-v2/receipts/decisions.jsonl
+RECEIPTS ?= data/dev/public-rehearsal-v3/receipts/decisions.jsonl
 verify-receipts:
 	$(PY) -m kya.receipts verify --log "$(RECEIPTS)" $(if $(KID),--expect-kid "$(KID)")

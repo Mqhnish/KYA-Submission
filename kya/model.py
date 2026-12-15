@@ -735,6 +735,19 @@ class KYAModel:
 
     def checkout_probability(self, p, amount, features, codes, paid_transfer, bare_transfer=False):
         profile = getattr(self, "transfer_risk", None)
+        partial = getattr(self, "partial_model", None)
+        second = getattr(self, "agreement_model", None) if bare_transfer and p >= .60 else None
+        if (profile is not None and partial is not None and (paid_transfer or bare_transfer)
+                and p < (policy.BLOCK_MIN_P if second is not None else .60)
+                and amount is not None and amount <= self.partial_limit
+                and profile.estimate(amount, features, codes) is not None
+                and policy.model_action_of(p, amount, self.costs, **self.waiver)[0] in ("step_up", "hold")):
+            vector = [features[name] for name in self._all]
+            risk = float(partial.predict_proba([vector])[0, 1])
+            if second is not None:
+                risk = max(risk, float(second.predict_proba([vector])[0, 1]))
+            if risk < p and policy.cost_optimal_action(risk, amount, self.costs) == "allow":
+                return risk
         if bare_transfer:
             profile = getattr(self, "bare_risk", None)
         if profile is None or not (paid_transfer or bare_transfer):
@@ -780,9 +793,13 @@ class KYAModel:
         rule_reasons = [details.get(c) or (mandate_mod.explain(c) if c in mandate_mod.REASON_TEXT
                                            else reasons.mandate_reason(c)) for c in violations]
         if bank_estimate:
-            profile = self.bare_risk if bare_transfer else self.transfer_risk
-            rule_reasons.append(f"The bank confirms a previously paid beneficiary. For this single transfer "
-                                f"within ₹{profile.cap:,}, the account-based risk estimate is {p_fraud:.2%}.")
+            if getattr(self, "partial_model", None) is not None:
+                rule_reasons.append(f"The bank reports a prior payment to this beneficiary. "
+                                    f"With the available transfer evidence, estimated risk is {p_fraud:.2%}.")
+            else:
+                profile = self.bare_risk if bare_transfer else self.transfer_risk
+                rule_reasons.append(f"The bank confirms a previously paid beneficiary. For this single transfer "
+                                    f"within ₹{profile.cap:,}, the account-based risk estimate is {p_fraud:.2%}.")
         if agent_class != "human":
             rule_reasons.append(self._class_reason(agent_class, float(probs[k]), x_all, pr["shap1"], k))
         if d.guard == "LOW_CONFIDENCE_NO_BLOCK" and not d.overridden:

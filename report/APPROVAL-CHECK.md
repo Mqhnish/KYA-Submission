@@ -37,3 +37,24 @@ The ₹1,000, ₹5,000 and ₹10,000 candidates approved 106, 124 and 141 of 200
 ## Single-event agreement check · 16 December 2026
 
 Test one extension against that winner. A single bank event with no account history may lack the inputs needed by the full model. For those events only, permit a hold below the model block threshold to change when both the partial model and a second partial model fitted on a separate simulated world (seed 918201, training split only) independently justify approval under the existing costs. Use the higher estimate. Keep all evidence checks, ₹10,000 ceiling and block decisions. No change to other cases. Require more sparse approvals, unchanged human-style decisions and the same validation safety checks against both v2 and the winner. Repeat on unused seeds 918301, 918303 and 918305. The models share a simulator and can share errors.
+
+## Public model v3 results
+
+Run `.venv/bin/python -m eval.approval_check --partial` for the first comparison and `.venv/bin/python -m eval.approval_check --agreement` for the second. Then run `make public-check` for the saved model.
+
+The original 71 sparse holds consisted of 18 transfers around ₹950, 17 around ₹3,000, 13 around ₹8,400 and 23 above ₹50,000. For example, the original model assigned a ₹995 transfer a fraud estimate of 54.3% from the single event. The earlier rule could only waive step-ups. The partial models learn from sessions with browser signals removed as well as complete sessions.
+
+| Public synthetic scenarios | v2 direct | v3 direct | v3 step-up | v3 hold |
+|---|---:|---:|---:|---:|
+| One bank event | 29/100 | 64/100 | 0 | 36 |
+| Human-style | 105/200 | 141/200 | 3 | 56 |
+
+The saved model allowed no redirects (150 cases) or mandate violations (100 cases). The extra 1,000 scripted decisions matched the prior profile. These checks helped select the profile and are not independent performance estimates.
+
+| Fresh seed | Transaction-only human approvals, v2 → v3 | Transaction-only fraud approvals, v2 → v3 |
+|---|---:|---:|
+| 918301 | 9 → 42 of 90 | 0 → 0 |
+| 918303 | 11 → 40 of 87 | 0 → 0 |
+| 918305 | 2 → 34 of 83 | 2 → 2 |
+
+No additional labelled fraud was allowed in any of the five views on these seeds. Full-view human approvals did not increase on those seeds. The extra classifiers produce uncalibrated estimates. Simulator agreement cannot establish a safe real-world fraud rate. Only a trusted bank can attest that a payee received an earlier payment. A client can fabricate that flag in a standalone scoring request.
