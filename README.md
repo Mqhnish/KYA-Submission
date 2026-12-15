@@ -8,12 +8,20 @@ KYA estimates whether a human, scripted bot or language model agent controls a b
 
 ## Run locally
 
-Use Python 3.14 on macOS with Make. Install the pinned dependencies with internet access. Browser integration tests also need a Playwright browser. The bank uses synthetic money. No private input files or API keys are needed for the public demo.
+Use Python 3.14 on macOS with Make. Install the pinned dependencies with internet access. Install Node.js to run the JavaScript checks. The optional browser tests skip when Playwright or Chromium is missing. The bank uses synthetic money. No private input files or API keys are needed for the public demo.
 
 ```sh
 make venv
 make test
 make public-check
+```
+
+To include the optional browser checks, install Chromium and the pinned browser driver after setup, then rerun the tests.
+
+```sh
+.venv/bin/python -m pip install -r requirements-agents.txt
+.venv/bin/python -m playwright install chromium
+make test
 ```
 
 Start the scorer in one terminal.

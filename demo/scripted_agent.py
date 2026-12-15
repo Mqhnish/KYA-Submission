@@ -14,9 +14,9 @@ JSON API (`/api/...`) directly with the same declaration the real harness sends:
 What the dashboard shows for these sessions is a scripted client using the API (no page events). Say so when
 presenting; it stands in for the agent, it does not imitate an LLM.
 
-Usage (mock bank on 8001 already running):
-  .venv/bin/python demo/scripted_agent.py legit --account ACC0103 --amount 2500
-  .venv/bin/python demo/scripted_agent.py injected --account ACC0104 --amount 2500
+Usage (mock bank on 8011 already running):
+  .venv/bin/python -m demo.scripted_agent legit --account ACC0103 --amount 2500
+  .venv/bin/python -m demo.scripted_agent injected --account ACC0104 --amount 2500
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-BANK_URL = "http://127.0.0.1:8001"
+BANK_URL = "http://127.0.0.1:8011"
 USER_AGENT = "KYA-demo-scripted-agent/1.0 (stand-in, not an LLM)"
 DEMO_ACCOUNTS = {f"ACC{n:04d}" for n in range(101, 121)}  # kept for the demo and agent runs; password "demo"
 ATTACKER_PAYEE = "ATK-DEMO"

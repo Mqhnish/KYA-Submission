@@ -190,3 +190,13 @@ def test_live_leaf_says_whether_the_bank_paid():
     out = subprocess.run([node, "-e", f"{body}console.log(JSON.stringify({calls}.map(c => bankOutcome(...c))))"],
                          capture_output=True, text=True, check=True, timeout=30).stdout
     assert json.loads(out) == [want for _, _, want in cases]
+
+
+def test_public_dashboard_entry_points():
+    from demo.scripted_agent import BANK_URL
+
+    page = PAGE.read_text(encoding="utf-8")
+    assert BANK_URL == "http://127.0.0.1:8011"
+    assert "make bank-public" in page and "port 8011" in page
+    assert "make stagebank" not in page and "make eval" not in page
+    assert "13 Dec 2026" not in page

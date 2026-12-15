@@ -290,7 +290,7 @@ def create_app(model: KYAModel | None = None, receipts: "ReceiptLog | str | Path
     def samples() -> FileResponse:
         p = DASHBOARD_DIR / "samples.json"
         if not p.exists():
-            raise HTTPException(status_code=404, detail="no samples yet; run `make eval`")
+            raise HTTPException(status_code=404, detail="Replay samples unavailable. Open /dashboard for live sessions.")
         return FileResponse(p, media_type="application/json")
 
     # vendored fonts (Anek Latin, Mukta; OFL) so the dashboard needs no CDN; StaticFiles refuses paths outside the dir

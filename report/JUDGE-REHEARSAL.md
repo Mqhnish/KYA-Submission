@@ -52,7 +52,7 @@ Check [readiness](http://127.0.0.1:8000/ready). Open the [live dashboard](http:/
 make bank-public
 ```
 
-Run each scripted stand-in once in a third terminal. Neither uses a browser or an LLM. Keep the explicit bank address on both commands.
+First, open [Kagaz Bank](http://127.0.0.1:8011) and log in as `ACC0101` with password `demo`. Send ₹500 to a saved beneficiary. Check the bank terminal for a verification code if prompted. Then run each scripted stand-in once in a third terminal. Neither uses a browser or an LLM. Keep the explicit bank address on both commands.
 
 ```sh
 .venv/bin/python -m demo.scripted_agent legit --account ACC0103 --bank http://127.0.0.1:8011

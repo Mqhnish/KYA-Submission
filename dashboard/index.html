@@ -55,22 +55,6 @@
     .btn:hover { background: #fff; } .btn.primary:hover { background: #3c2163; }
   }
 
-  /* held-out results: the MICR band of the page */
-  .ledger { max-width: 1440px; margin: 0 auto; padding: 0 var(--s6) var(--s6); }
-  .ledger-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--guilloche);
-                background: var(--leaf); }
-  .fig { padding: var(--s3) var(--s4); border-left: 1px solid var(--guilloche); min-width: 0; }
-  .fig:first-child { border-left: 0; }
-  .fig dt { color: var(--slate); font-size: var(--t-small); line-height: 1.3; }
-  .fig dd { margin: var(--s1) 0 0; font: 650 var(--t-h2)/1.1 var(--display); font-stretch: 108%; }
-  .fig small { display: block; color: var(--slate); font: 400 var(--t-small)/1.35 var(--text); margin-top: 2px; }
-  .fig .missed { color: var(--block); font-weight: 600; }
-  .ledger-src { color: var(--slate); font-size: var(--t-meta); margin-top: var(--s2); }
-  .how { margin-top: var(--s2); color: var(--slate); font-size: var(--t-small); }
-  .how summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--ink);
-                 font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-  .how p { max-width: 80ch; margin-top: var(--s2); }
-
   /* mobile session switcher (toggle buttons; hidden on wide screens where every leaf shows) */
   .switcher { display: none; }
 
@@ -82,7 +66,7 @@
   main.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* projectors: use the width of a 1920 screen instead of leaving a quarter of it as margin */
   @media (min-width: 1800px) {
-    .masthead, .ledger, main, .note { max-width: 1840px; }
+    .masthead, main, .note { max-width: 1840px; }
     main.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   /* the three-session demo view (?keys=...): a one-line masthead so the leaves start near the top of the screen */
@@ -234,25 +218,22 @@
   /* ------------------------------------------------------------------ narrower screens */
   @media (max-width: 1180px) {
     main, main.n2, main.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ledger-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .fig:nth-child(3) { border-left: 0; } .fig:nth-child(n+3) { border-top: 1px solid var(--guilloche); }
   }
   @media (max-width: 759px) {
     :root { --t-decision: 40px; --t-trust: 56px; --t-lead: 26px; }
     .masthead { grid-template-columns: 1fr; padding: var(--s5) var(--s4) var(--s3); }
     .brand p { display: none; }
-    .ledger, .note { padding-left: var(--s4); padding-right: var(--s4); }
-    .fig { padding: var(--s2) var(--s3); } .fig dd { font-size: var(--t-h3); }
+    .note { padding-left: var(--s4); padding-right: var(--s4); }
     main, main.n2, main.n1, main.n4 { grid-template-columns: minmax(0, 1fr); padding: 0 var(--s4) var(--s5); }
     .panel:not(.is-active) { display: none; }
-    /* the decision comes first on a phone: sessions, then the held-out figures and the scenario note */
+    /* the decision comes first on a phone: sessions, then the scenario note */
     body { display: flex; flex-direction: column; }
-    .masthead, main, .ledger, .note { width: 100%; margin-left: 0; margin-right: 0; }
+    .masthead, main, .note { width: 100%; margin-left: 0; margin-right: 0; }
     .masthead { order: 1; } .switcher { order: 2; } main { order: 3; padding-bottom: var(--s5); }
-    .ledger { order: 4; } .note { order: 5; padding-bottom: 120px; }
+    .note { order: 5; padding-bottom: 120px; }
     .switcher { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0;
                 margin: 0 var(--s4) var(--s3); border: 1.5px solid var(--ink); }
-    .switcher .btn { border: 0; border-left: 1.5px solid var(--ink); padding: 0 var(--s1); font-size: var(--t-small); }
+    .switcher .btn { min-width: 0; overflow-wrap: anywhere; border: 0; border-left: 1.5px solid var(--ink); padding: 0 var(--s1); font-size: var(--t-small); }
     .switcher .btn:first-child { border-left: 0; }
     .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; justify-content: stretch; gap: var(--s2);
                 padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); background: var(--tint);
@@ -280,8 +261,7 @@
 <header class="masthead">
   <div class="brand">
     <h1>Know Your Agent</h1>
-    <p>Is this session inside what the customer signed for? Each held-out test session is replayed event by event
-      and re-scored after every event, then the final decision is checked against <code>POST /score</code>.</p>
+    <p>Check the operator, trust score, recommendation and reasons for each session.</p>
     <span class="synthetic">Synthetic data: every session here is simulated</span>
   </div>
   <div class="controls" role="group" aria-label="Replay controls">
@@ -300,32 +280,7 @@
 
 
 <nav class="switcher" id="switcher" aria-label="Choose a session"></nav>
-<main id="grid"><p>Loading sample sessions…</p></main>
-
-<section class="ledger" aria-label="Held-out test results">
-  <dl class="ledger-row">
-    <div class="fig"><dt>Expected cost per 1,000 sessions</dt><dd class="num">₹30,336</dd>
-      <small>rule policy ₹2,885,627; allow-all ₹12,695,929</small></div>
-    <div class="fig"><dt>Same, re-weighted to 1% fraud</dt><dd class="num">₹27,856</dd>
-      <small>a scenario; rule policy ₹193,283</small></div>
-    <div class="fig"><dt>Fraudulent sessions allowed</dt><dd class="num">15 of 1,324</dd>
-      <small>11 of them had ₹0 at stake</small></div>
-    <div class="fig"><dt>Legitimate sessions stepped up</dt><dd class="num">13.5%</dd>
-      <small>not allowed in all 26.8%; <span class="missed">team target 5%: missed</span></small></div>
-  </dl>
-  <p class="ledger-src">Held-out test split, 2,148 sessions, scored once by <code>make eval</code> on 13 Dec 2026
-    (report/RESULTS.md) and typed into this page from that run. 2,044 are simulated, 23 were recorded with consent and
-    81 are real agent runs, so these figures do not describe a bank's real customers. KYA allowed 2 of the 72 legitimate
-    real agent runs: it is cautious with agents it was not trained on.</p>
-  <details class="how">
-    <summary>How this page works</summary>
-    <p>The sessions below come from the test split, which the model never saw. Each event goes to
-      <code>POST /score/stream</code>, which updates the session's features and returns class, trust, action,
-      reasons and the cost of every action. The decision is taken at the last payment initiation; later events are
-      held back. When a replay ends, the page posts the whole log to <code>POST /score</code> and checks that every
-      field it shows matches. Each decision is also written to a signed, hash-chained receipt log.</p>
-  </details>
-</section>
+<main id="grid"><p>Connecting to the scorer…</p></main>
 
 <section class="note" id="scenario" aria-labelledby="scenario-h">
   <div>
@@ -343,8 +298,7 @@
         belongs to an operator with a poor record.</li>
       <li><b>Never seen in training:</b> the Selenium and computer-use frameworks, synthetic onboarding rings,
         low-and-slow takeover, stolen mandate replay, and agent session takeover (a stolen session continues an
-        agent's mandate session from another client). Runs of a real browser agent on a local model, legitimate and
-        prompt-injected, are scored on test only.</li>
+        agent's mandate session from another client). The public demo uses scripted stand-ins.</li>
       <li><b>Mandates</b> follow three profiles modelled on NPCI UPI Circle, UPI AutoPay and UPI Reserve Pay. Step-up
         means an additional factor of authentication, modelled on RBI's 2025 authentication directions. Neither is a
         claim of compliance.</li>
@@ -778,7 +732,8 @@ document.getElementById("reset").onclick = reset;
 // exactly those events. A leaf is redrawn only from one answer at a time, and only when its revision is higher than
 // the one shown, so the score on screen always belongs to the events on screen, and a slow older answer never
 // replaces a newer one. The revision is printed under the leaf.
-const LIVE_PARAM = new URLSearchParams(location.search).get("live");
+const params = new URLSearchParams(location.search);
+const LIVE_PARAM = params.get("live") ?? (params.has("keys") || params.has("replay") ? null : "3");
 const LIVE = LIVE_PARAM !== null;
 const LIVE_N = Math.min(4, Math.max(1, Number(LIVE_PARAM) || 3));
 const LIVE_MS = 800;
@@ -797,15 +752,16 @@ function liveLayout() {
   const grid = document.getElementById("grid");
   if (!players.length) {
     grid.className = "";
-    grid.replaceChildren(el("p", "err-page", "Waiting for a session on the mock bank. Start it with make stagebank, " +
-      "open the bank on port 8001 and log in; the session appears here after the first page."));
+    grid.replaceChildren(el("p", "err-page", "Waiting for a session on the mock bank. Start it with make bank-public, " +
+      "open the bank on port 8011 and log in; the session appears here after the first page."));
   } else {
     grid.className = players.length === 3 || players.length > 4 ? "" : "n" + players.length;
     grid.replaceChildren(...players.map(pl => pl.node));
   }
   const sw = document.getElementById("switcher");
   sw.replaceChildren(...players.map((pl, i) => {
-    const b = el("button", "btn", pl.s.title);
+    const b = el("button", "btn", pl.s.account_id);
+    b.setAttribute("aria-label", pl.s.title + ", session " + (i + 1));
     b.type = "button";
     b.setAttribute("aria-controls", "leaf-" + i);
     b.onclick = () => select(i);
@@ -840,7 +796,7 @@ async function liveTick() {
     if (!res.ok) throw new Error("GET /live/sessions returned " + res.status);
     const rows = (await res.json()).sessions;
     const ids = rows.map(r => r.session_id).reverse();  // oldest of the shown sessions on the left
-    const changed = ids.length !== players.length || ids.some((id, i) => players[i].s.session_id !== id);
+    const changed = !ids.length || ids.length !== players.length || ids.some((id, i) => players[i].s.session_id !== id);
     if (changed) {
       generation += 1;
       const next = new Map();
@@ -848,7 +804,7 @@ async function liveTick() {
         const row = rows.find(r => r.session_id === id);
         let pl = livePanels.get(id);
         if (!pl) {
-          pl = buildPanel({ live: true, key: id, session_id: id, title: liveTitle(row), note: liveNote(row), events: [] }, i);
+          pl = buildPanel({ live: true, key: id, account_id: row.account_id, session_id: id, title: liveTitle(row), note: liveNote(row), events: [] }, i);
         }
         pl.i = i; pl.gen = generation; pl.node.id = "leaf-" + i; pl.ui.title.id = "leaf-h-" + i;
         pl.node.setAttribute("aria-labelledby", "leaf-h-" + i);
@@ -875,11 +831,11 @@ if (LIVE) {
   document.body.classList.add("demo", "live");
   document.querySelector(".controls").style.display = "none";  // no replay in live mode
   document.querySelector(".brand p").textContent = "Sessions happening now on the mock bank, re-scored as they grow.";
-  document.querySelector(".brand .synthetic").textContent = "Synthetic accounts and made-up money. Each leaf says whether the bank moved it";
+  document.querySelector(".brand .synthetic").textContent = "Synthetic accounts and money. Check the bank outcome below each recommendation.";
   liveTick();
   setInterval(liveTick, LIVE_MS);
 } else fetch("/dashboard/samples.json").then(r => {
-  if (!r.ok) throw new Error("samples.json is missing: run `make eval`");
+  if (!r.ok) throw new Error("Replay samples are unavailable. Open /dashboard for the live demo.");
   return r.json();
 }).then(d => {
   // ?keys=human,legit_agent,malicious_agent shows only those samples, in that order (the three-session demo)
