@@ -1,0 +1,182 @@
+<style>
+/* appendix: one quiet reference style for Q&A */
+.zb h2{font-size:80px;margin:26px 0 18px}
+.zb h2 em{color:var(--moss)}
+.zb main{justify-content:flex-start;gap:22px;padding-top:0}
+.zb .note{font-size:26px;line-height:1.3;color:#09100fb3;max-width:1140px;letter-spacing:-.02em;text-wrap:pretty}
+.zb .note code{font:500 .9em var(--mono);color:var(--ink)}
+.zb .ex{position:absolute;right:0;top:-6px;font:400 italic 32px/1 var(--serif);color:#09100f80;border:1.5px solid #09100f40;padding:10px 16px 12px;transform:rotate(3deg);letter-spacing:-.01em}
+.zb mark{font-size:24px}
+.zb .v mark{font-size:28px;padding:4px 12px}
+.zb .lg{font:500 22px/1 var(--mono);color:#09100f99;letter-spacing:.3px;text-transform:none}
+.zb .ill{font:500 20px/1 var(--mono);color:#09100f80;text-transform:none;letter-spacing:.2px}
+
+/* B1 ablations: a ledger against the reference row */
+.zb .led{display:grid;grid-template-columns:200px 1fr 190px;border-top:2px solid var(--ink)}
+.zb .led>div{display:contents}
+.zb .led>div>*{padding:8px 0;border-bottom:1px solid #09100f26;display:flex;align-items:center}
+.zb .led .k{font:500 22px/1 var(--mono);color:var(--moss);letter-spacing:.2px}
+.zb .led .t{font-size:28px;letter-spacing:-.025em}
+.zb .led .v{justify-content:flex-end}
+.zb .led .ref>*{background:var(--ink);color:var(--paper)}
+.zb .led .ref .k{color:var(--lime);padding-left:16px}
+.zb .led .ref .v{padding-right:14px}
+.zb .led .hd>*{padding:10px 0 12px;border-bottom:0}
+
+/* B2 attacks: two groups, each row with an illustrative payment pattern */
+.zb .atk{display:grid;grid-template-columns:1fr 1fr;gap:0 60px}
+.zb .grp{display:flex;flex-direction:column}
+.zb .grp .ill{margin-top:auto}
+.zb .grp h3{font-size:32px;padding-bottom:12px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.zb .row{display:grid;grid-template-columns:200px 1fr auto;gap:24px;align-items:center;min-height:96px;padding:8px 0;border-bottom:1px solid #09100f26}
+.zb .row .t{font-size:28px;line-height:1.15;letter-spacing:-.025em}
+.zb .row svg{width:200px;height:64px;overflow:visible}
+.zb .row svg .cap{stroke:var(--brick);stroke-width:1.5;stroke-dasharray:5 4}
+.zb .row svg rect{fill:var(--moss)}
+.zb .row svg .alt{fill:var(--hot)}
+.zb .row svg .base{stroke:#09100f55;stroke-width:1.5}
+
+/* B3 latency: three readings against one budget */
+.zb .lat{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--ink)}
+.zb .lat>div{padding:26px 34px 30px 0;display:flex;flex-direction:column;gap:20px}
+.zb .lat .gauge{margin-top:auto}
+.zb .lat>div{min-height:430px}
+.zb .lat>div+div{padding-left:34px;border-left:1px solid #09100f26}
+.zb .lat h3{font-size:36px}
+.zb .lat .where{font-size:24px;color:#09100fa0;letter-spacing:-.015em;margin-top:-8px}
+.zb .lat .big{font:650 112px/1 var(--display);letter-spacing:-.05em;min-height:112px;display:flex;align-items:center}
+.zb .lat .big mark{font-size:48px;padding:6px 16px;letter-spacing:0}
+.zb .gauge{position:relative;height:40px;margin-top:6px}
+.zb .gauge i{position:absolute;left:0;right:0;top:18px;height:4px;background:repeating-linear-gradient(90deg,#09100f40 0 2px,transparent 2px 10%)}
+.zb .gauge b{position:absolute;right:0;top:4px;width:3px;height:32px;background:var(--brick)}
+.zb .gauge u{position:absolute;top:8px;width:16px;height:24px;margin-left:-8px;background:var(--moss);text-decoration:none}
+.zb .gauge span{position:absolute;top:44px;font:500 22px/1 var(--mono);color:#09100f99}
+.zb .gauge span.r{right:0;color:var(--brick)}
+
+/* B4 tamper tests: four chains, one break each */
+.zb .chains{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
+.zb .ch{display:grid;grid-template-columns:330px 1fr 160px;gap:30px;align-items:center;padding:14px 0;border-bottom:1px solid #09100f26}
+.zb .ch .t{font-size:28px;letter-spacing:-.025em}
+.zb .ch .v{justify-content:flex-end;display:flex}
+.zb .ch svg{width:100%;height:64px}
+.zb .ch svg .blk{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.zb .ch svg .ln{stroke:var(--ink);stroke-width:2.5}
+.zb .ch svg .bad{stroke:var(--brick)}
+.zb .ch svg .hatch{fill:url(#zbh)}
+.zb .ch svg .seal{fill:none;stroke:var(--moss);stroke-width:2}
+.zb .ch svg .seal.bad{stroke:var(--brick)}
+.zb .ch svg .txt{stroke:#09100f40;stroke-width:3}
+.zb .ch svg{overflow:visible}
+
+/* B3 latency, Sujit's slide, on ink */
+.zb3 .lat{border-top-color:var(--mist)}
+.zb3 .lat>div+div{border-left-color:#f2f1e926}
+.zb3 .lat .where{color:#f2f1e9a0}
+.zb3 .gauge i{background:repeating-linear-gradient(90deg,#f2f1e940 0 2px,transparent 2px 10%)}
+.zb3 .gauge b{background:var(--hot)}
+.zb3 .gauge u{background:var(--lime)}
+.zb3 .gauge span{color:#f2f1e999}
+.zb3 .gauge span.r{color:var(--hot)}
+/* B5 consent and privacy, Mohnish's slide, on ink */
+.zb3 h2 em,.zb5 h2 em{color:var(--lime)}
+.zb3 .note,.zb5 .note{color:#f2f1e9b3}
+.zb3 .note code,.zb5 .note code{color:var(--white)}
+.zb3 .ex,.zb5 .ex{color:#f2f1e999;border-color:#f2f1e94d}
+section.zb5 .cp{border-top-color:var(--mist)}
+section.zb5 .cp li{border-bottom-color:#f2f1e926}
+section.zb5 .cp .rec li:before{background:var(--lime)}
+section.zb5 .cp .never li s{background:var(--mist)}
+.zb .cp{display:grid;grid-template-columns:430px 1fr 1fr;gap:56px;border-top:2px solid var(--ink);padding-top:26px}
+.zb .cp .count{display:flex;flex-direction:column;gap:4px;margin-bottom:26px}
+.zb .cp .count .t{font-size:28px;letter-spacing:-.02em}
+.zb .cp .count .v mark{font-size:40px;padding:6px 16px}
+.zb .cp h3{font-size:36px;margin-bottom:18px}
+.zb .cp ul{list-style:none;margin:0;padding:0}
+.zb .cp{margin-top:40px}
+.zb .cp li{font-size:28px;letter-spacing:-.02em;padding:22px 0;border-bottom:1px solid #09100f26;display:flex;gap:18px;align-items:center}
+.zb .cp .rec li:before{content:'';width:12px;height:12px;background:var(--moss);flex-shrink:0}
+.zb .cp .never li{flex-direction:column;align-items:flex-start;gap:8px}
+.zb .cp .never li s{display:block;height:24px;width:var(--w);background:var(--ink);transform-origin:left}
+.active.zb .cp .never li s{animation:zbredact .55s var(--ease-out) both;animation-delay:calc(.3s + var(--i) * 90ms)}
+@keyframes zbredact{from{transform:scaleX(0)}}
+</style>
+<script>
+{
+const speakers=['Arnav','Anay','Sujit','Anay','Mohnish'];
+const titled=t=>{
+ if(t==='Latency')return 'Latency <em>per decision</em>';
+ let m=t.match(/^(.*?)\s*(\(.*\))$/);if(m)return m[1]+' <em>'+m[2]+'</em>';
+ m=t.match(/^(.*?:)\s*(.*)$/);if(m)return m[1]+' <em>'+m[2]+'</em>';
+ m=t.match(/^(.*\s)(\S+)$/);if(m)return m[1]+'<em>'+m[2]+'</em>';
+ return '<em>'+t+'</em>';
+};
+const notes={
+ 'Ablations (class macro-F1)':'Refits use unweighted training. Differences include the effect of weighting.',
+ 'Held-out mandate attacks (held or blocked)':'Share of attack sessions the policy held or blocked, scored on held-out test sessions.',
+ 'Latency':`A20 scoring on a laptop CPU. The target is p95 under ${D.budget} ms in-process.`,
+ 'Decision receipts: tamper tests':'Each receipt is signed and carries the hash of the one before it. <code>make verify-receipts</code> checks the whole log.',
+ 'Consent and privacy':'Participants used synthetic accounts on Kagaz Bank and signed a written consent form.'
+};
+const kind=k=>k==='Full model'?'reference':/only/i.test(k)?'kept alone':/rules off/i.test(k)?'switched off':/leakage/i.test(k)?'leak check':/^without/i.test(k)?'removed':'';
+
+// B1
+const ablation=items=>`<div class="led"><div class="hd"><span class="lg">Change</span><span class="lg">Variant</span><span class="lg" style="justify-content:flex-end">Macro-F1</span></div>
+${Object.entries(items).map(([k,v])=>`<div class="${k==='Full model'?'ref':''}"><span class="k">${kind(k)}</span><span class="t">${k}</span><span class="v">${val(v)}</span></div>`).join('')}</div>`;
+
+// B2: tiny illustrative payment patterns; the dashed line is the mandate cap
+const bars=hs=>hs.map(([x,h,c])=>`<rect x="${x}" y="${48-h}" width="7" height="${h}"${c?' class="alt"':''}/>`).join('');
+const glyph=k=>{
+ const cap='<line class="cap" x1="0" x2="150" y1="10" y2="10"/><line class="base" x1="0" x2="150" y1="48" y2="48"/>';
+ let b='';
+ if(/salami/i.test(k))b=bars([0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>[i*10+4,9]));
+ else if(/probing/i.test(k))b=bars([[10,34],[34,36],[58,37],[82,37],[106,37],[130,37]]);
+ else if(/expiry/i.test(k))b=bars([[6,10],[40,8],[92,30],[102,34],[112,32],[122,35],[132,33]])+'<line class="base" x1="144" x2="144" y1="0" y2="48"/>';
+ else if(/allow-listed/i.test(k))b=bars([[12,12],[36,10],[60,12],[84,11],[118,30]]);
+ else if(/replayed/i.test(k))b=bars([[8,16],[22,22],[36,14]])+bars([[96,16,1],[110,22,1],[124,14,1]])+'<line class="base" x1="72" x2="72" y1="0" y2="48" stroke-dasharray="3 4"/>';
+ else if(/takeover/i.test(k))b=bars([[4,14],[24,18],[44,12]])+bars([[80,26,1],[92,30,1],[104,28,1],[116,32,1],[128,30,1]])+'<line class="base" x1="66" x2="66" y1="0" y2="48" stroke-dasharray="3 4"/>';
+ return `<svg viewBox="0 0 150 52" aria-hidden="true">${/replayed|takeover/i.test(k)?'<line class="base" x1="0" x2="150" y1="48" y2="48"/>':cap}${b}</svg>`;
+};
+const attacks=items=>{
+ const e=Object.entries(items),g=e.filter(([k])=>/^gaming:/i.test(k)),o=e.filter(([k])=>!/^gaming:/i.test(k));
+ const rows=a=>a.map(([k,v])=>`<div class="row">${glyph(k)}<span class="t">${k.replace(/^gaming:\s*/i,'').replace(/^./,c=>c.toUpperCase())}</span><span class="v">${val(v)}</span></div>`).join('');
+ return `<div class="atk"><div class="grp"><h3>Mandate gaming <span class="lg">real mandate, no limit broken</span></h3>${rows(g)}</div>
+ <div class="grp"><h3>Stolen or hijacked <span class="lg">orange: after the switch</span></h3>${rows(o)}<p class="ill">Patterns are illustrative. Dashed line: mandate cap.</p></div></div>`;
+};
+
+// B3
+const latency=items=>`<div class="lat">${Object.entries(items).map(([k,v])=>{
+ const [p,where]=k.split(/,\s*/),n=parseFloat(v),pos=isFinite(n)?Math.min(100,n/D.budget*100):null;
+ return `<div><h3>${p}</h3><p class="where">${where?where.replace(/^./,c=>c.toUpperCase()):''}</p><div class="big">${val(v)}</div>
+ <div class="gauge"><i></i>${pos===null?'':`<u style="left:${pos}%"></u>`}<b></b><span>0 ms</span><span class="r">${D.budget} ms budget</span></div></div>`}).join('')}</div>`;
+
+// B4: five receipts per chain; each row breaks it a different way
+const chain=k=>{
+ const X=[20,150,280,410,540],blk=(x,c='')=>`<rect class="blk ${c}" x="${x}" y="12" width="90" height="40" rx="3"/><line class="txt" x1="${x+12}" x2="${x+56}" y1="28" y2="28"/><line class="txt" x1="${x+12}" x2="${x+44}" y1="38" y2="38"/>`;
+ const ln=(a,b,c='')=>`<line class="ln ${c}" x1="${a+90}" x2="${b}" y1="32" y2="32"/>`;
+ let s='';
+ if(/edited/i.test(k)){X.forEach((x,i)=>s+=blk(x)+(i===2?`<rect class="hatch" x="${x}" y="12" width="90" height="40" rx="3"/>`:''));X.slice(1).forEach((x,i)=>s+=ln(X[i],x,i===2?'bad':''))}
+ else if(/deleted/i.test(k)){X.forEach((x,i)=>{if(i!==2)s+=blk(x)});s+=`<rect x="${X[2]}" y="12" width="90" height="40" rx="3" fill="none" stroke="#a8172b" stroke-width="2" stroke-dasharray="5 5"/>`;s+=ln(X[0],X[1])+ln(X[3],X[4])+`<line class="ln bad" x1="${X[1]+90}" x2="${X[3]}" y1="32" y2="32" stroke-dasharray="6 6"/>`}
+ else if(/reordered/i.test(k)){X.forEach((x,i)=>s+=blk(x));s+=ln(X[0],X[1])+ln(X[3],X[4])+ln(X[1],X[2],'bad')+ln(X[2],X[3],'bad')+`<path d="M${X[2]+45} 10 C ${X[2]+70} -6, ${X[3]+20} -6, ${X[3]+45} 10" fill="none" stroke="#a8172b" stroke-width="2"/><path d="M${X[3]+37} 4 L${X[3]+45} 10 L${X[3]+36} 13" fill="none" stroke="#a8172b" stroke-width="2"/>`}
+ else {X.forEach((x,i)=>s+=blk(x)+`<circle class="seal ${i===4?'bad':''}" cx="${x+75}" cy="22" r="7"/>`);X.slice(1).forEach((x,i)=>s+=ln(X[i],x))}
+ return `<svg viewBox="0 0 640 64" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><defs><pattern id="zbh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#a8172b"/></pattern></defs>${s}</svg>`;
+};
+const tamper=items=>`<div class="chains"><div class="ch" style="padding:8px 0"><span class="lg">Tamper</span><span class="lg">Receipt log, red marks the break</span><span class="lg" style="text-align:right">Caught</span></div>
+${Object.entries(items).map(([k,v])=>`<div class="ch"><span class="t">${k}</span>${chain(k)}<span class="v">${val(v)}</span></div>`).join('')}</div>`;
+
+// B5
+const consent=items=>{
+ const e=Object.entries(items),counts=e.filter(([k])=>/^consented/i.test(k));
+ const split=s=>s.split(/,\s*/).map(x=>x.replace(/^./,c=>c.toUpperCase()));
+ const rec=items['Recorded']?split(items['Recorded']):[],nev=items['Never recorded']?split(items['Never recorded']):[];
+ return `<div class="cp"><div>${counts.map(([k,v])=>`<div class="count"><span class="t">${k}</span><span class="v">${val(v)}</span></div>`).join('')}</div>
+ <div class="rec"><h3>Recorded</h3><ul>${rec.map(x=>`<li>${val(x)}</li>`).join('')}</ul></div>
+ <div class="never"><h3>Never recorded</h3><ul>${nev.map((x,i)=>`<li>${val(x)}<s style="--i:${i};--w:${[300,240,180][i%3]}px" aria-hidden="true"></s></li>`).join('')}</ul></div></div>`;
+};
+
+const render={'Ablations (class macro-F1)':ablation,'Held-out mandate attacks (held or blocked)':attacks,'Latency':latency,'Decision receipts: tamper tests':tamper,'Consent and privacy':consent};
+Object.entries(D.backup).forEach(([title,items],i)=>{
+ const body=(render[title]||(it=>table(['Check','Evidence'],Object.entries(it).map(([k,v])=>[k,val(v)]))))(items);
+ slide(titled(title),speakers[i]||'',`<span class="ex">Exhibit B${i+1}</span>${notes[title]?`<p class="note">${notes[title]}</p>`:''}${body}`,(i===2||i===4?'backup zb zb':'backup light zb zb')+(i+1));
+});
+}
+</script>

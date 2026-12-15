@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en-IN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Know Your Agent: live decisions</title>
+<!-- Offline by design: the two OFL fonts are vendored under dashboard/fonts/ and served by kya/api.py. No CDN. -->
+<link rel="stylesheet" href="/dashboard/fonts/fonts.css">
+<style>
+  /* "Cheque leaf and stamp": the page is a CTS cheque leaf, the decision is a bank counter stamp. Light only, so a
+     projector never shows the dark-mode badges. Tokens from the design direction; every text pair is WCAG AA. */
+  :root {
+    --tint: #EAF0EC;      /* page: pale CTS blue-green */
+    --leaf: #F7FAF8;      /* the cheque leaf (cards) */
+    --ink: #16202E;       /* MICR ink, text */
+    --slate: #4A5A66;     /* secondary text */
+    --guilloche: #9FB3AA; /* rules and boxes only, never text */
+    --violet: #4B2A7B;    /* stamp-pad ink: the decision stamp, focus ring, primary button */
+    --allow: #1E6B3A; --step_up: #8A5300; --hold: #B03A0A; --block: #A3201A;
+    --display: "Anek Latin", "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
+    --text: "Mukta", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+    /* type scale (minor third, floor 14px; body 18px for a projector) */
+    --t-meta: 14px; --t-small: 16px; --t-body: 18px; --t-h3: 20px; --t-h2: 24px; --t-lead: 29px;
+    --t-decision: 44px; --t-trust: 58px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--tint); }
+  body { margin: 0; background: var(--tint); color: var(--ink); font: 400 var(--t-body)/1.5 var(--text);
+         font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+
+  /* ------------------------------------------------------------------ masthead */
+  .masthead { max-width: 1440px; margin: 0 auto; padding: var(--s6) var(--s6) var(--s4);
+              display: grid; grid-template-columns: 1fr auto; gap: var(--s4) var(--s6); align-items: end; }
+  .brand h1 { font: 700 var(--t-lead)/1.05 var(--display); font-stretch: 112%; letter-spacing: -0.02em; }
+  .brand p { color: var(--slate); margin-top: var(--s2); max-width: 62ch; }
+  .synthetic { display: inline-block; margin-top: var(--s3); padding: 2px 10px; border: 1.5px solid var(--ink);
+               font: 600 var(--t-meta)/1.6 var(--text); }
+  .controls { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .btn { min-height: 44px; padding: 0 var(--s4); border: 1.5px solid var(--ink); background: var(--leaf);
+         font-weight: 600; cursor: pointer; transition: transform 120ms var(--ease-out), background-color 150ms ease; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--violet); border-color: var(--violet); color: #fff; }
+  .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .speed { display: flex; align-items: center; gap: var(--s2); color: var(--slate); font-size: var(--t-small); }
+  .speed select { min-height: 44px; border: 1.5px solid var(--ink); background: var(--leaf); padding: 0 var(--s2); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover { background: #fff; } .btn.primary:hover { background: #3c2163; }
+  }
+
+  /* held-out results: the MICR band of the page */
+  .ledger { max-width: 1440px; margin: 0 auto; padding: 0 var(--s6) var(--s6); }
+  .ledger-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--guilloche);
+                background: var(--leaf); }
+  .fig { padding: var(--s3) var(--s4); border-left: 1px solid var(--guilloche); min-width: 0; }
+  .fig:first-child { border-left: 0; }
+  .fig dt { color: var(--slate); font-size: var(--t-small); line-height: 1.3; }
+  .fig dd { margin: var(--s1) 0 0; font: 650 var(--t-h2)/1.1 var(--display); font-stretch: 108%; }
+  .fig small { display: block; color: var(--slate); font: 400 var(--t-small)/1.35 var(--text); margin-top: 2px; }
+  .fig .missed { color: var(--block); font-weight: 600; }
+  .ledger-src { color: var(--slate); font-size: var(--t-meta); margin-top: var(--s2); }
+  .how { margin-top: var(--s2); color: var(--slate); font-size: var(--t-small); }
+  .how summary { cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; color: var(--ink);
+                 font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .how p { max-width: 80ch; margin-top: var(--s2); }
+
+  /* mobile session switcher (toggle buttons; hidden on wide screens where every leaf shows) */
+  .switcher { display: none; }
+
+  /* ------------------------------------------------------------------ the cheque leaves */
+  main { max-width: 1440px; margin: 0 auto; padding: 0 var(--s6) var(--s7);
+         display: grid; gap: var(--s5); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  main.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main.n1 { grid-template-columns: minmax(0, 720px); justify-content: center; }
+  main.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* projectors: use the width of a 1920 screen instead of leaving a quarter of it as margin */
+  @media (min-width: 1800px) {
+    .masthead, .ledger, main, .note { max-width: 1840px; }
+    main.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* the three-session demo view (?keys=...): a one-line masthead so the leaves start near the top of the screen */
+  body.demo .brand p { display: none; }
+  body.demo .masthead { padding-top: var(--s4); padding-bottom: var(--s3); }
+  /* each leaf spans seven rows of the page grid and shares them (subgrid), so decision, driver, money, reasons and
+     proof line up across the three sessions and the eye can compare them row by row; money sits right under the
+     decision so the stamp and the ladder fit on one projector screen */
+  .panel { background: var(--leaf); border: 1px solid var(--guilloche); min-width: 0; position: relative;
+           display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; }
+  /* security band: a guilloche wave across the top of each leaf, the one ornament, and only where no text sits.
+     The SVG namespace is percent-encoded so the page holds no http URL at all (it names a namespace, loads nothing) */
+  .panel::before { content: ""; height: 12px; border-bottom: 1px solid var(--guilloche);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' width='48' height='12'%3E%3Cpath d='M0 6 Q6 0 12 6 T24 6 T36 6 T48 6' fill='none' stroke='%239FB3AA' stroke-width='1'/%3E%3Cpath d='M0 6 Q6 12 12 6 T24 6 T36 6 T48 6' fill='none' stroke='%239FB3AA' stroke-width='1'/%3E%3C/svg%3E") repeat-x center; }
+  .sec { padding: var(--s4) var(--s5); border-top: 1px solid var(--guilloche); }
+  .sec:first-of-type { border-top: 0; }
+  .lbl { font: 600 var(--t-small)/1.3 var(--text); color: var(--slate); margin-bottom: var(--s2); }
+
+  .leaf-head { padding: var(--s4) var(--s5) var(--s3); }
+  .leaf-head .syn { font-size: var(--t-meta); color: var(--slate); }
+  .leaf-head h2 { font: 650 var(--t-h2)/1.15 var(--display); font-stretch: 106%; letter-spacing: -0.01em;
+                  margin-top: 2px; }
+  .truth { font-size: var(--t-small); color: var(--slate); margin-top: var(--s1); line-height: 1.4; }
+
+  /* 1. decision and stamp */
+  .decision { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: center;
+              min-height: 128px; }
+  .decision-word { font: 700 var(--t-decision)/1 var(--display); font-stretch: 108%; letter-spacing: -0.02em;
+                   color: var(--slate); }
+  .decision-line { margin-top: var(--s2); font-size: var(--t-body); line-height: 1.35; }
+  .decision.waiting .decision-word { font-size: var(--t-lead); font-weight: 600; }
+  .decision.waiting .decision-line { color: var(--slate); }
+  .decision[data-a="allow"] .decision-word { color: var(--allow); }
+  .decision[data-a="step_up"] .decision-word { color: var(--step_up); }
+  .decision[data-a="hold"] .decision-word { color: var(--hold); }
+  .decision[data-a="block"] .decision-word { color: var(--block); }
+  .stamp { border: 4px double var(--violet); border-radius: 8px; padding: 8px 14px 6px; color: var(--violet);
+           font: 800 30px/1 var(--display); font-stretch: 75%; letter-spacing: 0.05em; text-transform: uppercase;
+           transform: rotate(-4deg); text-align: center; white-space: nowrap; }
+  .stamp small { display: block; font: 600 var(--t-meta)/1.2 var(--text); letter-spacing: 0; text-transform: none;
+                 margin-top: 4px; }
+  .stamp-slot { width: 1px; height: 1px; }
+  .placeholder { border: 2px dashed var(--guilloche); border-radius: 8px; padding: 10px 14px; color: var(--slate);
+                 font-size: var(--t-meta); text-align: center; line-height: 1.3; max-width: 9.5em; }
+  .flags { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
+  .flag { border-left: 4px solid var(--ink); padding: var(--s2) var(--s3); background: #fff; font-size: var(--t-body);
+          line-height: 1.4; }
+  .flag.access { border-left-color: var(--violet); }
+  .flag b { font-weight: 600; }
+
+  /* 2. who is driving */
+  .who { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto;
+         column-gap: var(--s4); }
+  .who > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: end; }
+  .who .lbl { align-self: start; margin-bottom: 0; }
+  .cls { font: 650 var(--t-lead)/1.05 var(--display); font-stretch: 106%; }
+  .cls.early, .trust-n.early { color: var(--slate); }
+  .early-note { font-size: var(--t-small); color: var(--slate); }
+  .conf { color: var(--slate); font-size: var(--t-small); margin-top: var(--s1); }
+  .trust { text-align: right; }
+  .trust-n { font: 700 var(--t-trust)/0.95 var(--display); font-stretch: 100%; letter-spacing: -0.02em; }
+
+  /* 3. why: the mandate slip, then ranked reasons */
+  .slip { border: 1px solid var(--guilloche); background: #fff; margin-bottom: var(--s4); }
+  .slip-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3);
+               padding: var(--s2) var(--s3); border-bottom: 1px dashed var(--guilloche); flex-wrap: wrap; }
+  .slip-title { font: 650 var(--t-h3)/1.2 var(--display); font-stretch: 104%; }
+  .slip-no { font-size: var(--t-meta); color: var(--slate); }
+  .slip-note { font-size: var(--t-small); color: var(--slate); padding: var(--s2) var(--s3) 0; line-height: 1.35; }
+  .clauses { list-style: none; padding: var(--s2) var(--s3) var(--s3); display: flex; flex-direction: column; gap: 2px; }
+  .cl { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: var(--s1); font-size: var(--t-body);
+        line-height: 1.35; padding: 2px 0; }
+  .cl .mark { font-weight: 700; text-align: center; }
+  .cl.pass .mark { color: var(--allow); }
+  .cl.fail .mark, .cl.fail .txt { color: var(--block); }
+  .cl.fail .txt { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .cl.fail .why-fail { display: block; text-decoration: none; font-size: var(--t-small); font-weight: 600; }
+  .cl.step_up .mark, .cl.step_up .why-fail { color: var(--step_up); }
+  .cl.step_up .why-fail { display: block; font-size: var(--t-small); font-weight: 600; }
+  .cl.pending { color: var(--slate); }
+  .cl.pending .why-fail { display: block; font-size: var(--t-small); }
+  .nomandate { font-size: var(--t-small); color: var(--slate); margin-bottom: var(--s3); }
+  .reasons { padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--s2); }
+  .reasons li { font-size: var(--t-body); line-height: 1.4; overflow-wrap: anywhere; }
+  .reasons li::marker { font-weight: 600; color: var(--slate); }
+  .more { margin-top: var(--s2); min-height: 44px; padding: 0; border: 0; background: none; color: var(--violet);
+          font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .clauses-more { margin: 0 var(--s3) var(--s2); min-height: 36px; }
+
+  /* 4. money: amount at stake and the four-rung rupee ladder */
+  .stake { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+  .stake-n { font: 700 var(--t-lead)/1 var(--display); font-stretch: 108%; }
+  .ladder { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            border: 1px solid var(--guilloche); margin-top: var(--s4); padding-top: 14px; background: #fff; }
+  .rung { padding: var(--s2) var(--s2) var(--s3); border-left: 1px solid var(--guilloche); min-width: 0;
+          display: flex; flex-direction: column; gap: 2px; min-height: 112px; }
+  .rung:first-of-type { border-left: 0; }
+  .rung-name { font: 600 var(--t-small)/1.2 var(--text); }
+  .rung-cost { font: 650 var(--t-h3)/1.2 var(--display); font-stretch: 100%; text-align: right; margin-top: auto; }
+  .rung-unit { font-size: var(--t-meta); color: var(--slate); text-align: right; }
+  .rung-stamp { visibility: hidden; align-self: center; margin-top: var(--s2); border: 3px double var(--violet);
+                border-radius: 6px; padding: 3px 6px 1px; color: var(--violet); font: 800 var(--t-meta)/1.1 var(--display);
+                font-stretch: 75%; letter-spacing: 0.04em; text-transform: uppercase; transform: rotate(-4deg); }
+  .rung.chosen .rung-stamp { visibility: visible; }
+  .rung.chosen[data-a="allow"] { background: #E3EFE6; } .rung.chosen[data-a="allow"] .rung-name { color: var(--allow); }
+  .rung.chosen[data-a="step_up"] { background: #F3EBDD; } .rung.chosen[data-a="step_up"] .rung-name { color: var(--step_up); }
+  .rung.chosen[data-a="hold"] { background: #F6E6DE; } .rung.chosen[data-a="hold"] .rung-name { color: var(--hold); }
+  .rung.chosen[data-a="block"] { background: #F5E3E1; } .rung.chosen[data-a="block"] .rung-name { color: var(--block); }
+  /* the marker rides along the top edge: hollow before a payment, solid violet once there is one */
+  .marker { position: absolute; top: 0; left: 0; width: 25%; height: 10px; pointer-events: none;
+            transition: transform 160ms var(--ease-out); }
+  .marker::after { content: ""; position: absolute; left: 50%; top: 0; width: 18px; height: 10px; margin-left: -9px;
+                   background: var(--violet); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  /* before a payment: the same triangle, outlined in slate (a slate triangle with a white one inside it) */
+  .marker::before { content: ""; position: absolute; left: 50%; top: 0; width: 18px; height: 10px; margin-left: -9px;
+                    background: var(--slate); clip-path: polygon(0 0, 100% 0, 50% 100%); display: none; }
+  .ladder.prepay .marker::before { display: block; }
+  .ladder.prepay .marker::after { background: #fff; width: 12px; height: 6px; margin-left: -6px; top: 1px; }
+  .ladder.prepay .rung-cost { color: var(--slate); }
+  .chosen-by { font-size: var(--t-body); margin-top: var(--s3); line-height: 1.4; }
+  .cf { margin-top: var(--s3); padding: var(--s2) var(--s3); border: 1px dashed var(--guilloche); font-size: var(--t-small);
+        line-height: 1.4; color: var(--ink); }
+  .cf b { font-weight: 600; }
+
+  /* 5. proof: the MICR line */
+  .micr { align-self: end; border-top: 3px double var(--guilloche); padding: var(--s3) var(--s5) var(--s4);
+          display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1) var(--s4); font-size: var(--t-small);
+          color: var(--slate); line-height: 1.35; }
+  .micr .wide { grid-column: 1 / -1; }
+  .micr .ok { color: var(--allow); font-weight: 600; }
+  .micr .err { color: var(--block); font-weight: 600; }
+  .progress { grid-column: 1 / -1; height: 4px; background: #DCE5E0; margin-bottom: var(--s2); }
+  .progress i { display: block; height: 100%; width: 0; background: var(--slate); }
+
+  /* scenario note (the brief asks the demo to state the typologies and the cost matrix) */
+  .note { max-width: 1440px; margin: 0 auto; padding: 0 var(--s6) var(--s7); display: grid;
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); }
+  .note h2 { font: 650 var(--t-h2)/1.2 var(--display); font-stretch: 106%; margin-bottom: var(--s3); }
+  .note ul { padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--s2); }
+  .note li { line-height: 1.4; }
+  .note li b { font-weight: 600; }
+  .matrix { border-collapse: collapse; width: 100%; background: var(--leaf); }
+  .matrix th, .matrix td { border: 1px solid var(--guilloche); padding: var(--s2) var(--s3); text-align: right; }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; }
+  .matrix thead th { font-weight: 600; color: var(--slate); font-size: var(--t-small); }
+  .matrix caption { text-align: left; color: var(--slate); font-size: var(--t-small); caption-side: bottom; padding-top: var(--s2); }
+  .err-page { color: var(--block); font-weight: 600; }
+
+  /* ------------------------------------------------------------------ narrower screens */
+  @media (max-width: 1180px) {
+    main, main.n2, main.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ledger-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fig:nth-child(3) { border-left: 0; } .fig:nth-child(n+3) { border-top: 1px solid var(--guilloche); }
+  }
+  @media (max-width: 759px) {
+    :root { --t-decision: 40px; --t-trust: 56px; --t-lead: 26px; }
+    .masthead { grid-template-columns: 1fr; padding: var(--s5) var(--s4) var(--s3); }
+    .brand p { display: none; }
+    .ledger, .note { padding-left: var(--s4); padding-right: var(--s4); }
+    .fig { padding: var(--s2) var(--s3); } .fig dd { font-size: var(--t-h3); }
+    main, main.n2, main.n1, main.n4 { grid-template-columns: minmax(0, 1fr); padding: 0 var(--s4) var(--s5); }
+    .panel:not(.is-active) { display: none; }
+    /* the decision comes first on a phone: sessions, then the held-out figures and the scenario note */
+    body { display: flex; flex-direction: column; }
+    .masthead, main, .ledger, .note { width: 100%; margin-left: 0; margin-right: 0; }
+    .masthead { order: 1; } .switcher { order: 2; } main { order: 3; padding-bottom: var(--s5); }
+    .ledger { order: 4; } .note { order: 5; padding-bottom: 120px; }
+    .switcher { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0;
+                margin: 0 var(--s4) var(--s3); border: 1.5px solid var(--ink); }
+    .switcher .btn { border: 0; border-left: 1.5px solid var(--ink); padding: 0 var(--s1); font-size: var(--t-small); }
+    .switcher .btn:first-child { border-left: 0; }
+    .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; justify-content: stretch; gap: var(--s2);
+                padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); background: var(--tint);
+                border-top: 1.5px solid var(--ink); flex-wrap: nowrap; }
+    .controls .btn { flex: 1 1 0; padding: 0 var(--s2); }
+    .speed span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .sec, .leaf-head { padding-left: var(--s4); padding-right: var(--s4); }
+    .micr { grid-template-columns: 1fr; padding-left: var(--s4); padding-right: var(--s4); }
+    .rung { padding: var(--s2) 6px var(--s3); }
+    .rung-cost { font-size: var(--t-small); }
+    .stamp { font-size: 26px; padding: 6px 10px 4px; }
+    .note { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marker, .btn { transition: none; }
+    .btn:active { transform: none; }
+  }
+  @media (forced-colors: active) {
+    .stamp, .rung-stamp { border-color: CanvasText; color: CanvasText; }
+    .marker::after, .marker::before { background: CanvasText; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <h1>Know Your Agent</h1>
+    <p>Is this session inside what the customer signed for? Each held-out test session is replayed event by event
+      and re-scored after every event, then the final decision is checked against <code>POST /score</code>.</p>
+    <span class="synthetic">Synthetic data: every session here is simulated</span>
+  </div>
+  <div class="controls" role="group" aria-label="Replay controls">
+    <button class="btn primary" id="play" type="button">Play</button>
+    <button class="btn" id="pause" type="button">Pause</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+    <label class="speed"><span>Speed</span>
+      <select id="speed">
+        <option value="1" selected>Real time</option><option value="2">2x</option>
+        <option value="5">5x</option><option value="20">20x</option>
+        <option value="100">100x</option><option value="0">Fast (60 ms per event)</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+
+<nav class="switcher" id="switcher" aria-label="Choose a session"></nav>
+<main id="grid"><p>Loading sample sessions…</p></main>
+
+<section class="ledger" aria-label="Held-out test results">
+  <dl class="ledger-row">
+    <div class="fig"><dt>Expected cost per 1,000 sessions</dt><dd class="num">₹30,336</dd>
+      <small>rule policy ₹2,885,627; allow-all ₹12,695,929</small></div>
+    <div class="fig"><dt>Same, re-weighted to 1% fraud</dt><dd class="num">₹27,856</dd>
+      <small>a scenario; rule policy ₹193,283</small></div>
+    <div class="fig"><dt>Fraudulent sessions allowed</dt><dd class="num">15 of 1,324</dd>
+      <small>11 of them had ₹0 at stake</small></div>
+    <div class="fig"><dt>Legitimate sessions stepped up</dt><dd class="num">13.5%</dd>
+      <small>not allowed in all 26.8%; <span class="missed">team target 5%: missed</span></small></div>
+  </dl>
+  <p class="ledger-src">Held-out test split, 2,148 sessions, scored once by <code>make eval</code> on 13 Dec 2026
+    (report/RESULTS.md) and typed into this page from that run. 2,044 are simulated, 23 were recorded with consent and
+    81 are real agent runs, so these figures do not describe a bank's real customers. KYA allowed 2 of the 72 legitimate
+    real agent runs: it is cautious with agents it was not trained on.</p>
+  <details class="how">
+    <summary>How this page works</summary>
+    <p>The sessions below come from the test split, which the model never saw. Each event goes to
+      <code>POST /score/stream</code>, which updates the session's features and returns class, trust, action,
+      reasons and the cost of every action. The decision is taken at the last payment initiation; later events are
+      held back. When a replay ends, the page posts the whole log to <code>POST /score</code> and checks that every
+      field it shows matches. Each decision is also written to a signed, hash-chained receipt log.</p>
+  </details>
+</section>
+
+<section class="note" id="scenario" aria-labelledby="scenario-h">
+  <div>
+    <h2 id="scenario-h">Scenario note: typologies covered</h2>
+    <ul>
+      <li><b>People:</b> ordinary payments, including screen-reader and switch-access users; account takeover by a
+        person; an authorised push-payment scam.</li>
+      <li><b>Scripted bots:</b> bill payment and balance aggregation (legitimate); account-takeover drain; mule
+        fan-out; micro-payment probing; account reconnaissance.</li>
+      <li><b>LLM agents:</b> paying inside a signed mandate; prompt injection that swaps the payee or merchant;
+        amount or frequency over the mandate; stolen credentials with no mandate; forged, tampered, expired or
+        replayed mandates; mandate gaming (salami payments, cap probing, expiry bursts, first payment to an
+        allow-listed payee).</li>
+      <li><b>Agent registry:</b> a declared agent that is revoked, signs with the wrong key, is not registered, or
+        belongs to an operator with a poor record.</li>
+      <li><b>Never seen in training:</b> the Selenium and computer-use frameworks, synthetic onboarding rings,
+        low-and-slow takeover, stolen mandate replay, and agent session takeover (a stolen session continues an
+        agent's mandate session from another client). Runs of a real browser agent on a local model, legitimate and
+        prompt-injected, are scored on test only.</li>
+      <li><b>Mandates</b> follow three profiles modelled on NPCI UPI Circle, UPI AutoPay and UPI Reserve Pay. Step-up
+        means an additional factor of authentication, modelled on RBI's 2025 authentication directions. Neither is a
+        claim of compliance.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Cost matrix (the brief's default)</h2>
+    <table class="matrix num">
+      <thead><tr><th scope="col">Action</th><th scope="col">If legitimate</th><th scope="col">If fraudulent</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Allow</th><td>₹0</td><td>100% of the amount</td></tr>
+        <tr><th scope="row">Step-up</th><td>₹20</td><td>30% of the amount</td></tr>
+        <tr><th scope="row">Hold</th><td>₹150</td><td>10% of the amount</td></tr>
+        <tr><th scope="row">Block</th><td>₹500</td><td>₹0</td></tr>
+      </tbody>
+      <caption>Each rung of a ladder shows (1 − p) × the legitimate cost + p × the fraudulent cost, where p is the
+        model's fraud estimate for that session.</caption>
+    </table>
+  </div>
+</section>
+
+<template id="leaf">
+  <article class="panel">
+    <header class="leaf-head">
+      <p class="syn">Synthetic session</p>
+      <h2 data-k="title"></h2>
+      <p class="truth" data-k="truth"></p>
+    </header>
+    <section class="sec sec-decision">
+      <div class="decision waiting" data-k="decision">
+        <div>
+          <p class="decision-word" data-k="action">Waiting</p>
+          <p class="decision-line" data-k="line">Press Play to replay this session.</p>
+        </div>
+        <div data-k="stampbox"><p class="placeholder">No stamp until a payment is decided</p></div>
+      </div>
+      <p class="sr-only" aria-live="polite" data-k="live"></p>
+      <div class="flags">
+        <p class="flag" data-k="review" hidden><b>Sent to the human review queue.</b> A reviewer can release or
+          confirm it.</p>
+        <p class="flag access" data-k="access" hidden><b>Accessible step-up:</b> confirm in the app, no time limit,
+          works with a screen reader or switch access.</p>
+      </div>
+    </section>
+    <section class="sec sec-who">
+      <div class="who">
+        <div><p class="lbl">Who is driving</p><p class="cls" data-k="class">–</p><p class="conf" data-k="conf">&nbsp;</p></div>
+        <div class="trust"><p class="lbl">Trust score</p><p class="trust-n num" data-k="trust">–</p>
+          <p class="conf">0 to 100, higher is safer</p></div>
+      </div>
+    </section>
+    <section class="sec sec-money">
+      <div class="stake"><p class="lbl">Money at stake</p><p class="stake-n num" data-k="stake">₹0</p></div>
+      <div class="ladder prepay" data-k="ladder" role="list" aria-label="Expected cost of each action">
+        <span class="marker" aria-hidden="true" data-k="marker"></span>
+        <div class="rung" role="listitem" data-a="allow"><span class="rung-name">Allow</span><span class="rung-cost num">–</span><span class="rung-unit">expected</span><span class="rung-stamp">Cleared</span></div>
+        <div class="rung" role="listitem" data-a="step_up"><span class="rung-name">Step-up</span><span class="rung-cost num">–</span><span class="rung-unit">expected</span><span class="rung-stamp">Verify</span></div>
+        <div class="rung" role="listitem" data-a="hold"><span class="rung-name">Hold</span><span class="rung-cost num">–</span><span class="rung-unit">expected</span><span class="rung-stamp">Hold</span></div>
+        <div class="rung" role="listitem" data-a="block"><span class="rung-name">Block</span><span class="rung-cost num">–</span><span class="rung-unit">expected</span><span class="rung-stamp">Dishonoured</span></div>
+      </div>
+      <p class="chosen-by" data-k="chosen">No payment yet, so no action has a cost.</p>
+      <p class="cf" data-k="cf" hidden></p>
+    </section>
+    <section class="sec sec-why">
+      <p class="lbl">Why</p>
+      <div data-k="mandate"></div>
+      <ol class="reasons" data-k="reasons"></ol>
+      <button class="more" type="button" data-k="more" aria-expanded="false" hidden></button>
+    </section>
+    <footer class="micr">
+      <div class="progress"><i data-k="prog"></i></div>
+      <span data-k="events">Event 0</span>
+      <span data-k="latency"></span>
+      <span class="wide" data-k="decided"></span>
+      <span class="wide" data-k="receipt"></span>
+      <span class="wide" data-k="check"></span>
+    </footer>
+  </article>
+</template>
+
+<script>
+"use strict";
+const LABEL = { human: "Human", scripted_bot: "Scripted bot", llm_agent: "LLM agent" };
+const ACTIONS = ["allow", "step_up", "hold", "block"];
+const ACTION = { allow: "Allow", step_up: "Step-up", hold: "Hold", block: "Block" };
+const STAMP = { allow: "Cleared", step_up: "Verify", hold: "Hold", block: "Dishonoured" };
+const SHORT = { human: "Human", bot: "Bot", legit_agent: "Agent in mandate", malicious_agent: "Injected agent" };
+const FRAMEWORK = { human_desktop: "a simulated person on a desktop browser", human_mobile: "a simulated person on a phone",
+  human_screen_reader: "a simulated screen-reader user", human_switch_access: "a simulated switch-access user",
+  selenium: "Selenium", playwright: "Playwright", puppeteer: "Puppeteer", http_replay: "raw HTTP replay",
+  browser_use: "a browser-use style agent", operator: "an Operator style agent", langchain_tools: "a LangChain tools agent",
+  computer_use: "a computer-use style agent" };
+const SCENARIO = { benign: "an ordinary payment", ato_drain: "account takeover draining the balance",
+  legit_in_mandate: "a payment inside its signed mandate", prompt_injected_payee: "prompt injection swapped the payee",
+  prompt_injected_merchant: "prompt injection swapped the merchant", legit_bill_pay: "paying a bill",
+  mandate_gaming: "gaming its mandate's limits", stolen_mandate_replay: "replaying a stolen mandate" };
+const PROFILE_NOTE = { CIRCLE: "Modelled on NPCI UPI Circle, delegated payments",
+  AUTOPAY: "Modelled on NPCI UPI AutoPay, a recurring mandate",
+  RESERVE_PAY: "Modelled on NPCI UPI Reserve Pay, an amount blocked for one merchant" };
+const CHOSEN = { cost_optimal: a => `${ACTION[a]} is the cheapest of the four in expected rupees.`,
+  guard: a => `${ACTION[a]} was set by a guard rule, not by the cheapest rung (see the reasons).`,
+  mandate_override: a => `A mandate rule raised the action to ${ACTION[a]}, above the cheapest rung.`,
+  accessible_friction: a => `The accessibility rule capped the action at ${ACTION[a]}.` };
+const LINE = { allow: a => `Payment of ${a} released.`, step_up: a => `${a} waits for an additional factor of authentication.`,
+  hold: a => `${a} held until a reviewer looks at it.`, block: a => `Payment of ${a} stopped.` };
+// a live leaf shows KYA's advice, then what the bank did with the money, read from the bank's own events
+const ADVICE = { allow: a => `KYA's advice: release ${a}.`, step_up: a => `KYA's advice: ask for an additional factor before ${a} is paid.`,
+  hold: a => `KYA's advice: hold ${a} for a reviewer.`, block: a => `KYA's advice: stop ${a}.` };
+function bankOutcome(events, cut, action) {
+  const t = events[cut];
+  const paid = events.some(e => e.type === "txn_confirm" && e.source === "server" && e.txn_id === t.txn_id);
+  if (!paid) return " No money has moved.";
+  return action === "hold" || action === "block" ? " This bank paid it anyway." : " The bank has paid it.";
+}
+// the brief's fields, then the documented additions this page shows; all must match POST /score on the full log
+const FIELDS = ["agent_class", "trust_score", "action", "reasons"];
+const EXTRA = ["class_confidence", "review_queue", "expected_costs_inr", "chosen_by", "analyst_counterfactual", "mandate_check"];
+const SHOWN_REASONS = 3, SHOWN_CLAUSES = 5;
+// this page is the analysts' view, so it asks for the analyst counterfactual (POST /score omits it otherwise)
+const HEADERS = { "Content-Type": "application/json", "X-KYA-Role": "analyst" };
+// before a payment, a class read from fewer events than this is not shown: one page view is not evidence
+const MIN_EVENTS = 5;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let samples = [], players = [], running = false, generation = 0, active = 0;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function inr(x) {
+  if (!x) return "₹0";
+  // international digit grouping, as in report/RESULTS.md and the report (₹233,157, not ₹2,33,157)
+  return "₹" + Number(x).toLocaleString("en-US", x < 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                                                          : { maximumFractionDigits: 0 });
+}
+function plain(map, key) { return map[key] || String(key).replace(/_/g, " "); }
+
+function buildPanel(s, i) {
+  const node = document.getElementById("leaf").content.firstElementChild.cloneNode(true);
+  const k = name => node.querySelector(`[data-k="${name}"]`);
+  const ui = {};
+  for (const n of ["title", "truth", "decision", "action", "line", "stampbox", "live", "review", "access", "class",
+                   "conf", "trust", "mandate", "reasons", "more", "stake", "ladder", "marker", "chosen", "cf", "prog",
+                   "events", "latency", "decided", "receipt", "check"]) ui[n] = k(n);
+  ui.rungs = Object.fromEntries(ACTIONS.map(a => [a, node.querySelector(`.rung[data-a="${a}"]`)]));
+  node.id = "leaf-" + i;
+  node.setAttribute("aria-labelledby", "leaf-h-" + i);
+  ui.title.id = "leaf-h-" + i;
+  ui.title.textContent = s.title;
+  const t = s.truth;
+  if (s.live) {
+    node.querySelector(".syn").textContent = "Live on the mock bank (synthetic account)";
+    ui.truth.textContent = s.note;
+  } else {
+    ui.truth.textContent = `Truth from the simulator: ${LABEL[t.agent_class]}, ${t.label}; ${plain(FRAMEWORK, t.framework)}` +
+      `${t.holdout_config ? " (never seen in training)" : ""}; ${plain(SCENARIO, t.scenario)}; ${inr(t.amount_inr)}.`;
+  }
+  ui.events.textContent = `Event 0 of ${s.events.length}`;
+  // decision point, as in kya.model.decision_prefix: the last txn_initiate (all events if there is none)
+  let cut = s.events.length - 1;
+  while (cut >= 0 && s.events[cut].type !== "txn_initiate") cut -= 1;
+  const pl = { s, i, node, ui, next: 0, timer: null, busy: false, gen: generation, cut, seenTxn: false, amount: 0,
+               decision: null, stamped: false, showAllReasons: false, showAllClauses: false, last: null };
+  ui.more.onclick = () => { pl.showAllReasons = !pl.showAllReasons; if (pl.last) renderReasons(pl, pl.last); };
+  return pl;
+}
+
+function renderReasons(pl, r) {
+  const u = pl.ui, all = r.reasons, extra = all.length - SHOWN_REASONS;
+  const shown = pl.showAllReasons ? all : all.slice(0, SHOWN_REASONS);
+  u.reasons.replaceChildren(...shown.map(x => el("li", "", x)));
+  u.more.hidden = extra <= 0;
+  u.more.setAttribute("aria-expanded", String(pl.showAllReasons));
+  u.more.textContent = pl.showAllReasons ? "Show fewer reasons" : `Show ${extra} more reason${extra === 1 ? "" : "s"}`;
+}
+
+const MARK = { pass: "✓", fail: "✗", step_up: "!", pending: "…" };
+const MARK_SR = { pass: "met", fail: "broken", step_up: "needs an additional factor", pending: "checked when a payment starts" };
+function renderMandate(pl, m) {
+  const box = pl.ui.mandate;
+  if (m && m.status === "missing" && !pl.seenTxn) {
+    // no payment yet, so nothing has been broken: the missing mandate is pending, not a failure
+    m = { ...m, status: "awaiting", clauses: m.clauses.map(c => ({ ...c, status: "pending" })) };
+  }
+  if (!m) {
+    box.replaceChildren(el("p", "nomandate", "No agent declared and no mandate sent, so there is no mandate to check."));
+    return;
+  }
+  const slip = el("div", "slip");
+  const head = el("div", "slip-head");
+  const title = m.status === "missing" ? "No mandate presented" : m.status === "awaiting" ? "No mandate yet"
+    : m.status === "unverified" ? "Mandate rejected"
+    : `${m.profile_name || "Custom mandate"} mandate`;
+  head.append(el("p", "slip-title", title));
+  if (m.mandate_id) head.append(el("p", "slip-no num", "No. " + m.mandate_id));
+  slip.append(head);
+  const broken = m.clauses.filter(c => c.status === "fail").length;
+  const note = { missing: "The agent paid without a signed mandate from the account holder.",
+    awaiting: "The agent has not presented a signed mandate yet.",
+    unverified: "The signature does not verify, so none of its clauses can be trusted.",
+    verified: "Signature verified. The clauses are checked when a payment starts.",
+    valid: `All ${m.clauses.length} clauses met at the payment.`,
+    violated: `${broken} of ${m.clauses.length} clauses broken at the payment.` }[m.status];
+  slip.append(el("p", "slip-note", [m.profile ? PROFILE_NOTE[m.profile] + "." : "", note].filter(Boolean).join(" ")));
+  // broken and step-up clauses first, then the rest in the mandate's own order
+  const rank = { fail: 0, step_up: 1, pending: 2, pass: 2 };
+  const cls = [...m.clauses].sort((a, b) => rank[a.status] - rank[b.status]);
+  const shown = pl.showAllClauses ? cls : cls.slice(0, SHOWN_CLAUSES);
+  const ul = el("ul", "clauses");
+  for (const c of shown) {
+    const li = el("li", "cl " + c.status);
+    li.append(el("span", "mark", MARK[c.status]));
+    li.firstChild.setAttribute("aria-hidden", "true");
+    const txt = el("span", "", "");
+    const label = el("span", "txt", c.label);
+    txt.append(label, el("span", "sr-only", `: ${MARK_SR[c.status]}`));
+    if (c.status === "fail") txt.append(el("span", "why-fail", "Broken by this payment"));
+    if (c.status === "pending" && m.status === "awaiting") txt.append(el("span", "why-fail", "Not presented yet; checked when a payment starts"));
+    if (c.status === "step_up") txt.append(el("span", "why-fail", "Inside the mandate, needs an additional factor"));
+    li.append(txt);
+    ul.append(li);
+  }
+  slip.append(ul);
+  const hidden = cls.length - SHOWN_CLAUSES;
+  if (hidden > 0) {
+    const b = el("button", "more clauses-more", pl.showAllClauses ? "Show fewer clauses"
+      : `Show ${hidden} more clause${hidden === 1 ? "" : "s"}`);
+    b.type = "button";
+    b.setAttribute("aria-expanded", String(pl.showAllClauses));
+    b.onclick = () => { pl.showAllClauses = !pl.showAllClauses; renderMandate(pl, m); };
+    slip.append(b);
+  }
+  box.replaceChildren(slip);
+}
+
+function landStamp(pl, action) {
+  const st = el("div", "stamp");
+  st.textContent = STAMP[action];
+  st.setAttribute("aria-hidden", "true");  // the decision word beside it says the same; the live region announces it
+  pl.ui.stampbox.replaceChildren(st);
+  if (pl.stamped) return;
+  pl.stamped = true;  // the one orchestrated moment: the stamp lands once, at the decision event
+  const frames = reduceMotion.matches
+    ? [{ opacity: 0 }, { opacity: 1 }]
+    : [{ opacity: 0, transform: "rotate(-4deg) scale(1.08)" }, { opacity: 1, transform: "rotate(-4deg) scale(1)" }];
+  st.animate(frames, { duration: reduceMotion.matches ? 150 : 180, easing: "cubic-bezier(.2,.8,.2,1)" });
+}
+
+function render(pl, r, heldBack) {
+  const u = pl.ui;
+  pl.last = r;
+  // after a txn_initiate the server holds later events back and repeats the last decision; keep the latency of
+  // the call that actually scored, so the page shows the decision's latency, not the cost of a no-op
+  if (!heldBack || !pl.decision) pl.decision = { n: pl.next, latency: r.latency_ms };
+  const prepay = !pl.seenTxn;
+  const final = pl.cut >= 0 && pl.next - 1 >= pl.cut;
+  const amount = inr(pl.amount);
+
+  // 1. decision and stamp
+  u.decision.classList.toggle("waiting", prepay);
+  if (prepay) {
+    u.decision.removeAttribute("data-a");
+    u.action.textContent = "Watching";
+    u.line.textContent = `No payment yet. Interim action: ${ACTION[r.action]}.`;
+  } else {
+    u.decision.dataset.a = r.action;
+    u.action.textContent = ACTION[r.action];
+    u.line.textContent = (final ? "" : "Provisional: another payment follows. ") + (pl.s.live ? ADVICE : LINE)[r.action](amount) +
+      (pl.s.live ? bankOutcome(pl.s.events, pl.cut, r.action) : "");
+    if (final) landStamp(pl, r.action);
+  }
+  u.review.hidden = prepay || !r.review_queue;
+  u.access.hidden = prepay || !(r.action === "step_up" && r.reasons.some(x => /no time limit/i.test(x)));
+
+  // 2. who is driving (hidden until there is enough evidence; the server's answer on one page view means little)
+  const early = prepay && pl.next < MIN_EVENTS;
+  u.class.classList.toggle("early", early);
+  u.trust.classList.toggle("early", early);
+  u.class.textContent = early ? "Too early to tell" : (LABEL[r.agent_class] || r.agent_class);
+  u.conf.textContent = early ? `Collecting evidence: ${pl.next} of ${MIN_EVENTS} events`
+    : r.class_confidence == null ? " " : `${Math.round(100 * r.class_confidence)}% confidence`;
+  u.trust.textContent = early ? "–" : r.trust_score.toFixed(1);
+
+  // 3. why
+  renderMandate(pl, r.mandate_check);
+  if (early) {
+    u.reasons.replaceChildren(el("li", "early-note", "Reasons appear after a few events."));
+    u.more.hidden = true;
+  } else {
+    renderReasons(pl, r);
+  }
+
+  // 4. money
+  u.stake.textContent = amount;
+  u.ladder.classList.toggle("prepay", prepay);
+  const idx = ACTIONS.indexOf(r.action);
+  u.marker.style.transform = `translateX(${idx * 100}%)`;
+  for (const a of ACTIONS) {
+    const rung = u.rungs[a], cost = r.expected_costs_inr ? r.expected_costs_inr[a] : null;
+    rung.classList.toggle("chosen", !prepay && final && a === r.action);
+    rung.querySelector(".rung-cost").textContent = prepay || cost == null ? "–" : inr(cost);
+    rung.setAttribute("aria-label", `${ACTION[a]}: ${prepay ? "no payment yet" : "expected cost " + inr(cost)}` +
+      (!prepay && a === r.action ? ", chosen" : ""));
+  }
+  u.chosen.textContent = prepay ? "No payment yet, so no action has a cost."
+    : (CHOSEN[r.chosen_by] || (() => `${ACTION[r.action]} chosen.`))(r.action);
+  const cf = r.analyst_counterfactual;
+  u.cf.hidden = prepay || !cf;
+  if (cf) { u.cf.replaceChildren(el("b", "", "Analyst view, meant for the bank's analysts, not the customer's app: "), document.createTextNode(cf.text.replace(/\bstep_up\b/g, "step-up"))); }
+
+  // 5. proof
+  const ev = pl.s.events[pl.next - 1];
+  u.events.textContent = `Event ${pl.next} of ${pl.s.events.length}`;
+  const d = pl.decision;
+  u.latency.textContent = `Scored in ${(heldBack ? d.latency : r.latency_ms).toFixed(2)} ms`;
+  u.decided.textContent = heldBack ? `Decided at event ${d.n}, the payment initiation; later events (${ev.type.replace(/_/g, " ")}) are ignored.`
+    : `Last event: ${ev.type.replace(/_/g, " ")} on the ${ev.page} page.`;
+  u.receipt.textContent = r.receipt_id ? `Signed receipt ${r.receipt_id.slice(0, 10)}…${r.receipt_id.slice(-4)}`
+    : "Receipt log is off (KYA_RECEIPTS=off).";
+  u.receipt.title = r.receipt_id || "";
+  u.prog.style.width = (100 * pl.next / pl.s.events.length) + "%";
+  if (pl.next >= pl.s.events.length) {
+    u.live.textContent = `${pl.s.title}: ${ACTION[r.action]}. ${LABEL[r.agent_class]}, trust ${r.trust_score.toFixed(1)}.` +
+      (r.review_queue ? " Sent to human review." : "");
+  }
+}
+
+async function checkAgainstScore(pl, r) {
+  // independent check: the complete log through POST /score must give the same decision as the replay, on the
+  // brief's four fields and on every documented addition this page draws (receipt_id and latency differ per call)
+  const gen = pl.gen;
+  try {
+    const res = await fetch("/score", { method: "POST", headers: HEADERS,
+                                        body: JSON.stringify({ events: pl.s.events }) });
+    if (gen !== generation) return;
+    if (!res.ok) throw new Error("POST /score returned " + res.status);
+    const full = await res.json();
+    const bad = [...FIELDS, ...EXTRA].filter(k => JSON.stringify(full[k]) !== JSON.stringify(r[k]));
+    pl.ui.check.className = "wide " + (bad.length ? "err" : "ok");
+    pl.ui.check.textContent = bad.length
+      ? `POST /score on the full log disagrees on: ${bad.join(", ")}`
+      : `POST /score on the full log agrees on all ${FIELDS.length + EXTRA.length} fields shown (${full.latency_ms.toFixed(2)} ms)`;
+  } catch (e) {
+    if (gen !== generation) return;
+    pl.ui.check.className = "wide err";
+    pl.ui.check.textContent = String(e.message || e);
+  }
+}
+
+async function step(pl) {
+  // one request in flight per panel, and a reset discards panels from an earlier generation, so the server's
+  // session state always receives each event exactly once and in order
+  if (pl.busy || pl.gen !== generation || pl.next >= pl.s.events.length) return false;
+  pl.busy = true;
+  try {
+    const ev = pl.s.events[pl.next];
+    const heldBack = pl.seenTxn && ev.type !== "txn_initiate";
+    const body = { session_id: pl.s.session_id, events: [ev], reset: pl.next === 0 };
+    const res = await fetch("/score/stream", { method: "POST", headers: HEADERS,
+                                               body: JSON.stringify(body) });
+    if (pl.gen !== generation) return false;
+    pl.next += 1;
+    if (ev.type === "txn_initiate") { pl.seenTxn = true; pl.amount += Number(ev.amount_inr || 0); }
+    if (!res.ok) { pl.ui.check.textContent = "POST /score/stream returned " + res.status; pl.ui.check.className = "wide err"; return false; }
+    const r = await res.json();
+    if (pl.gen !== generation) return false;
+    render(pl, r, heldBack);
+    if (pl.next >= pl.s.events.length) { checkAgainstScore(pl, r); return false; }
+    return true;
+  } finally {
+    pl.busy = false;
+  }
+}
+
+function delayFor(pl) {
+  const speed = Number(document.getElementById("speed").value);
+  if (!speed) return 60;
+  const ev = pl.s.events, i = pl.next;
+  if (i === 0 || i >= ev.length) return 0;
+  return Math.min(4000, Math.max(0, (ev[i].ts_ms - ev[i - 1].ts_ms) / speed));
+}
+
+function schedule(pl) {
+  if (!running || pl.timer || pl.busy || pl.gen !== generation) return;
+  pl.timer = setTimeout(async () => {
+    const more = await step(pl);
+    pl.timer = null;
+    if (more) schedule(pl);
+  }, delayFor(pl));
+}
+
+function play() {
+  if (running) return;
+  running = true;
+  players.forEach(pl => { if (pl.next < pl.s.events.length) schedule(pl); });
+}
+function pause() { running = false; players.forEach(pl => { clearTimeout(pl.timer); pl.timer = null; }); }
+function select(i) {
+  active = i;
+  players.forEach((pl, j) => pl.node.classList.toggle("is-active", j === i));
+  document.querySelectorAll("#switcher .btn").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+}
+function reset() {
+  pause();
+  generation += 1;
+  const grid = document.getElementById("grid");
+  players = samples.map(buildPanel);
+  grid.className = players.length === 3 || players.length > 4 ? "" : "n" + players.length;
+  grid.replaceChildren(...players.map(pl => pl.node));
+  const sw = document.getElementById("switcher");
+  sw.replaceChildren(...samples.map((s, i) => {
+    const b = el("button", "btn", SHORT[s.key] || s.title);
+    b.type = "button";
+    b.setAttribute("aria-controls", "leaf-" + i);
+    b.onclick = () => select(i);
+    return b;
+  }));
+  select(Math.min(active, players.length - 1));
+}
+
+document.getElementById("play").onclick = play;
+document.getElementById("pause").onclick = pause;
+document.getElementById("reset").onclick = reset;
+
+// ---- live mode (?live=1, or ?live=2 / ?live=3 for that many leaves): sessions happening now on the mock bank.
+// The API tails the mock bank's event log (GET /live/sessions) and scores each session's events so far with the
+// same code as POST /score (GET /live/score/<id>); this page polls both and redraws a leaf when its session grows.
+// Each /live/score answer carries the log's revision for the session with the events and the score computed from
+// exactly those events. A leaf is redrawn only from one answer at a time, and only when its revision is higher than
+// the one shown, so the score on screen always belongs to the events on screen, and a slow older answer never
+// replaces a newer one. The revision is printed under the leaf.
+const LIVE_PARAM = new URLSearchParams(location.search).get("live");
+const LIVE = LIVE_PARAM !== null;
+const LIVE_N = Math.min(4, Math.max(1, Number(LIVE_PARAM) || 3));
+const LIVE_MS = 800;
+let livePanels = new Map(), liveBusy = false;
+
+function liveTitle(row) {
+  if (row.participant) return `Participant ${row.participant}${row.task ? " · task " + row.task : ""}`;
+  if (row.agent_id) return `Declared agent ${row.agent_id}`;
+  return `Account ${row.account_id}`;
+}
+function liveNote(row) {
+  return `Live from the mock bank's event log, not from the test split: account ${row.account_id}` +
+    `${row.agent_id ? ", declared agent " + row.agent_id : ""}${row.ended ? ", logged out" : ""}. No ground truth is shown.`;
+}
+function liveLayout() {
+  const grid = document.getElementById("grid");
+  if (!players.length) {
+    grid.className = "";
+    grid.replaceChildren(el("p", "err-page", "Waiting for a session on the mock bank. Start it with make stagebank, " +
+      "open the bank on port 8001 and log in; the session appears here after the first page."));
+  } else {
+    grid.className = players.length === 3 || players.length > 4 ? "" : "n" + players.length;
+    grid.replaceChildren(...players.map(pl => pl.node));
+  }
+  const sw = document.getElementById("switcher");
+  sw.replaceChildren(...players.map((pl, i) => {
+    const b = el("button", "btn", pl.s.title);
+    b.type = "button";
+    b.setAttribute("aria-controls", "leaf-" + i);
+    b.onclick = () => select(i);
+    return b;
+  }));
+  select(Math.max(0, Math.min(active, players.length - 1)));
+}
+async function liveUpdate(pl) {
+  const res = await fetch("/live/score/" + encodeURIComponent(pl.s.session_id), { headers: HEADERS });
+  if (!res.ok) { pl.ui.check.className = "wide err"; pl.ui.check.textContent = "GET /live/score returned " + res.status; return; }
+  const d = await res.json();
+  if (d.session_id !== pl.s.session_id || d.events.length !== d.n_events) return;  // not this leaf's answer
+  if (pl.revision !== undefined && d.revision <= pl.revision) return;  // nothing new, or an older answer
+  pl.revision = d.revision;
+  const evs = d.events;
+  pl.s.events = evs;
+  pl.next = evs.length;
+  pl.cut = evs.length - 1;
+  while (pl.cut >= 0 && evs[pl.cut].type !== "txn_initiate") pl.cut -= 1;
+  pl.seenTxn = pl.cut >= 0;
+  pl.amount = evs.filter(e => e.type === "txn_initiate").reduce((a, e) => a + Number(e.amount_inr || 0), 0);
+  render(pl, d.score, pl.seenTxn && pl.next - 1 > pl.cut);
+  pl.ui.check.className = "wide ok";
+  pl.ui.check.textContent = `Revision ${d.revision}: scored with the code behind POST /score on these ${evs.length} events`;
+  pl.node.dataset.revision = String(d.revision);
+}
+async function liveTick() {
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const res = await fetch("/live/sessions?limit=" + LIVE_N);
+    if (!res.ok) throw new Error("GET /live/sessions returned " + res.status);
+    const rows = (await res.json()).sessions;
+    const ids = rows.map(r => r.session_id).reverse();  // oldest of the shown sessions on the left
+    const changed = ids.length !== players.length || ids.some((id, i) => players[i].s.session_id !== id);
+    if (changed) {
+      generation += 1;
+      const next = new Map();
+      players = ids.map((id, i) => {
+        const row = rows.find(r => r.session_id === id);
+        let pl = livePanels.get(id);
+        if (!pl) {
+          pl = buildPanel({ live: true, key: id, session_id: id, title: liveTitle(row), note: liveNote(row), events: [] }, i);
+        }
+        pl.i = i; pl.gen = generation; pl.node.id = "leaf-" + i; pl.ui.title.id = "leaf-h-" + i;
+        pl.node.setAttribute("aria-labelledby", "leaf-h-" + i);
+        next.set(id, pl);
+        return pl;
+      });
+      livePanels = next;
+      liveLayout();
+    }
+    for (const row of rows) {
+      const pl = livePanels.get(row.session_id);
+      if (pl && row.ended) pl.ui.truth.textContent = liveNote(row);
+    }
+    await Promise.all(players.map(liveUpdate));
+  } catch (e) {
+    document.getElementById("grid").replaceChildren(el("p", "err-page", String(e.message || e)));
+    players = []; livePanels = new Map();
+  } finally {
+    liveBusy = false;
+  }
+}
+
+if (LIVE) {
+  document.body.classList.add("demo", "live");
+  document.querySelector(".controls").style.display = "none";  // no replay in live mode
+  document.querySelector(".brand p").textContent = "Sessions happening now on the mock bank, re-scored as they grow.";
+  document.querySelector(".brand .synthetic").textContent = "Synthetic accounts and made-up money. Each leaf says whether the bank moved it";
+  liveTick();
+  setInterval(liveTick, LIVE_MS);
+} else fetch("/dashboard/samples.json").then(r => {
+  if (!r.ok) throw new Error("samples.json is missing: run `make eval`");
+  return r.json();
+}).then(d => {
+  // ?keys=human,legit_agent,malicious_agent shows only those samples, in that order (the three-session demo)
+  const keys = (new URLSearchParams(location.search).get("keys") || "").split(",").filter(Boolean);
+  samples = keys.length ? keys.map(k => d.sessions.find(s => s.key === k)).filter(Boolean) : d.sessions;
+  document.body.classList.toggle("demo", keys.length > 0);
+  if (!samples.length) throw new Error("No sample session matches ?keys=" + keys.join(","));
+  reset();
+})
+  .catch(e => { document.getElementById("grid").replaceChildren(el("p", "err-page", String(e.message || e))); });
+</script>
+</body>
+</html>

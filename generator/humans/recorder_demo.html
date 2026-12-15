@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KYA recorder check</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; background: #fff; color: #111; }
+  main { max-width: 900px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  form, section { border: 1px solid #ccc; border-radius: 6px; padding: 12px; min-width: 0; }
+  label { display: block; margin: 8px 0 2px; }
+  input, select, button { font: inherit; padding: 6px; width: 100%; box-sizing: border-box; }
+  button { margin-top: 12px; cursor: pointer; }
+  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; overflow: auto; max-height: 320px; background: #f5f5f5; padding: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td { border-bottom: 1px solid #eee; padding: 2px 4px; }
+</style>
+</head>
+<body>
+<p>Stand-in page to check the recorder before the mock bank exists. Nothing is sent anywhere; use "Download session".
+  Do not type real details.</p>
+<main>
+  <form id="transfer" onsubmit="event.preventDefault(); KYARecorder.log('transaction', {
+      amount: Number(document.getElementById('amount').value) || 0,
+      payee_id: document.getElementById('payee').value, new_payee: document.getElementById('payee').value === 'new',
+      mcc: null, mandate: null, channel: 'ui'}); this.reset();">
+    <strong>Send money (made-up)</strong>
+    <label for="payee">Payee</label>
+    <select id="payee" name="payee">
+      <option value="PAYEE-001">Asha (saved)</option>
+      <option value="PAYEE-002">Electricity board (saved)</option>
+      <option value="new">New payee</option>
+    </select>
+    <label for="amount">Amount (₹)</label>
+    <input id="amount" name="amount" inputmode="numeric" autocomplete="off">
+    <label for="note">Note</label>
+    <input id="note" name="note" autocomplete="off">
+    <button id="send" type="submit">Send</button>
+  </form>
+  <section>
+    <strong>Recorded</strong> <span id="sid"></span>
+    <table id="counts"></table>
+    <pre id="last"></pre>
+    <button id="download" type="button" onclick="KYARecorder.download()">Download session</button>
+    <button id="new-session" type="button" onclick="KYARecorder.reset(); location.reload()">Start new session</button>
+  </section>
+</main>
+<script>
+  window.KYA_RECORDER = { endpoint: null };
+</script>
+<script src="recorder.js"></script>
+<script>
+  function render() {
+    var evs = KYARecorder.events(), counts = {};
+    evs.forEach(function (e) { counts[e.type] = (counts[e.type] || 0) + 1; });
+    document.getElementById("sid").textContent = "session " + KYARecorder.sessionId.slice(0, 8);
+    document.getElementById("counts").innerHTML = Object.keys(counts).sort().map(function (k) {
+      return "<tr><td>" + k + "</td><td>" + counts[k] + "</td></tr>";
+    }).join("");
+    document.getElementById("last").textContent = evs.slice(-6).map(function (e) {
+      var c = Object.assign({}, e); delete c.client; return JSON.stringify(c);
+    }).join("\n");
+  }
+  render();
+  setInterval(render, 1000);
+</script>
+</body>
+</html>

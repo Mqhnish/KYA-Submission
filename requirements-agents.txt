@@ -1,0 +1,3 @@
+# Optional: only for real agent runs (generator/real_agents/README.md). The core runs from requirements.txt alone.
+# After installing: python -m playwright install chromium. The model runs in Ollama (https://ollama.com), outside pip.
+playwright==1.65.3

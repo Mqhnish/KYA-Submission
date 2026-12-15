@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bank: Transfer</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="transfer">
+<header><b>Kagaz Bank<small>Synthetic demo</small></b><nav aria-label="Main"><a id="nav_balance" href="/balance">Balance</a><a id="nav_payee" href="/payee">Add beneficiary</a><a id="nav_transfer" href="/transfer">Transfer</a><a id="nav_pay" href="/pay">Pay merchant</a><a id="nav_logout" href="#" onclick="Bank.logout();return false;">Log out</a></nav></header>
+<main><div class="card">
+<h1>Transfer money</h1>
+<p id="notice" class="note" role="note" hidden></p>
+<form id="transfer_form" autocomplete="off">
+  <label for="payee_select">To beneficiary</label><select id="payee_select" name="payee_select"></select>
+  <label for="amount">Amount in rupees</label><div class="amount"><input id="amount" name="amount" inputmode="decimal" required></div>
+  <button id="transfer_btn" type="submit">Continue</button>
+  <div id="err" class="err" role="alert"></div>
+</form>
+</div></main>
+<script src="/static/logger.js"></script><script src="/static/bank.js"></script>
+<script>
+Bank.api("/api/balance").then(function (r) {
+  Bank.notice(r);
+  Bank.fillSelect("payee_select", r.payees, "payee_id", function (p) { return p.name + " (" + p.payee_id + ")"; });
+});
+document.getElementById("transfer_form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  Bank.api("/api/transfer", { payee_id: document.getElementById("payee_select").value,
+                              amount_inr: parseFloat(document.getElementById("amount").value) })
+    .then(function (r) { Bank.go("/confirm?txn=" + encodeURIComponent(r.txn_id)); })
+    .catch(function (err) { Bank.show("err", err.message); });
+});
+</script>
+</body></html>

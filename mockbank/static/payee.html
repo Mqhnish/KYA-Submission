@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bank: Add payee</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="payee">
+<header><b>Kagaz Bank<small>Synthetic demo</small></b><nav aria-label="Main"><a id="nav_balance" href="/balance">Balance</a><a id="nav_payee" href="/payee">Add beneficiary</a><a id="nav_transfer" href="/transfer">Transfer</a><a id="nav_pay" href="/pay">Pay merchant</a><a id="nav_logout" href="#" onclick="Bank.logout();return false;">Log out</a></nav></header>
+<main><div class="card">
+<h1>Add beneficiary</h1>
+<form id="payee_form" autocomplete="off">
+  <label for="payee_name">Beneficiary name</label><input id="payee_name" name="payee_name" required>
+  <label for="payee_id">Beneficiary account ID</label><input id="payee_id" name="payee_id" placeholder="PAYX001" required>
+  <button id="add_payee_btn" type="submit">Add beneficiary</button>
+  <div id="err" class="err" role="alert"></div>
+</form>
+<p class="note">Synthetic ids only, for example PAYX001. This demo bank has no IFSC or UPI ID fields and moves no real money.</p>
+</div></main>
+<script src="/static/logger.js"></script><script src="/static/bank.js"></script>
+<script>
+document.getElementById("payee_form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  Bank.api("/api/payee", { payee_id: document.getElementById("payee_id").value.trim(),
+                           name: document.getElementById("payee_name").value.trim() || "New beneficiary" })
+    .then(function () { Bank.go("/transfer"); })
+    .catch(function (err) { Bank.show("err", err.message); });
+});
+</script>
+</body></html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bank: Log in</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="login">
+<header><b>Kagaz Bank<small>Synthetic demo</small></b></header>
+<main><div class="card">
+<h1>Log in</h1>
+<form id="login_form" autocomplete="off">
+  <label for="account_id">Account ID</label><input id="account_id" name="account_id" placeholder="ACC0001" required>
+  <label for="password">Password</label><input id="password" name="password" type="password" required>
+  <button id="login_btn" type="submit">Log in</button>
+  <div id="err" class="err" role="alert"></div>
+</form>
+<p id="rec" class="note" hidden></p>
+<p class="note">Kagaz Bank is fictional. Synthetic accounts ACC0001 to ACC0120, password <code>demo</code>. No real customer data.</p>
+</div></main>
+<script src="/static/logger.js"></script><script src="/static/bank.js"></script>
+<script>
+// In a consented recording (?participant=P07) each participant has their own account, P07 -> ACC0007
+// (docs/finals/RUN-SHEET.md). Show which one, and refuse any other so a session never lands on a wrong account.
+var rec = KYA.tags ? KYA.tags() : null;
+var recNum = rec ? parseInt(rec.participant.slice(1), 10) : 0;
+var recAcc = recNum >= 1 && recNum <= 100 ? "ACC" + ("000" + recNum).slice(-4) : null;
+if (recAcc) {
+  document.getElementById("account_id").placeholder = recAcc;
+  var recEl = document.getElementById("rec");
+  recEl.textContent = "Recording " + rec.participant + ", task " + rec.task.slice(1) + ". Log in as " + recAcc + ".";
+  recEl.hidden = false;
+}
+document.getElementById("login_form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var acc = document.getElementById("account_id").value.trim();
+  if (recAcc && acc.toUpperCase() !== recAcc) {
+    Bank.show("err", "This recording is for " + rec.participant + ": log in as " + recAcc + ".");
+    return;
+  }
+  var pw = document.getElementById("password").value;
+  function login() { return Bank.api("/api/login", { account_id: acc, password: pw, session_id: KYA.sid() }); }
+  function enter(r) {
+    if (r.recording) KYA.setTags(r.recording);
+    KYA.setAccount(r.account_id);
+    Bank.go("/balance");
+  }
+  login()
+    .then(enter, function (err) {
+      // this tab's session was used before (no logout in between): start a new session and retry once
+      if (!/another account|fresh session/.test(err.message)) throw err;
+      KYA.endSession();
+      return login().then(enter);
+    })
+    .catch(function (err) { Bank.show("err", err.message); });
+});
+</script>
+</body></html>

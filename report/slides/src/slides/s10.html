@@ -1,0 +1,53 @@
+<style>
+.s10 h2{font-size:80px;margin:26px 0 18px}
+.s10 main{gap:0;justify-content:flex-start;padding-bottom:10px}
+.s10 .sheet{display:grid;grid-template-columns:300px minmax(0,1fr);gap:44px;align-items:start}
+/* margin column: the run's provenance and the red-ink caution */
+.s10 .margin{display:flex;flex-direction:column;gap:22px;padding-top:6px;font-size:24px;line-height:1.28;color:var(--soft)}
+.s10 .margin dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;border-top:5px solid var(--ink);padding-top:14px}
+.s10 .margin dt{color:var(--muted)}
+.s10 .margin dd{margin:0;font-weight:650;color:var(--ink)}
+.s10 .margin p{text-wrap:pretty}
+.s10 .ink{font:italic 400 28px/1.22 var(--serif);color:var(--brick);border-left:3px solid var(--brick);padding-left:16px;transform:rotate(-1.2deg)}
+.s10 .ink sup,.s10 td sup{font:italic 700 26px/0 var(--serif);color:var(--brick)}
+/* the results table */
+.s10 table{font-size:24px;border-top:2px solid var(--ink)}
+.s10 th{background:none;color:var(--muted);font-size:20px;padding:10px 16px 8px;border-bottom:2px solid var(--ink)}
+.s10 th.kya{background:var(--ink);color:var(--lime);font:italic 400 40px/1 var(--serif);letter-spacing:-.02em;text-transform:none;padding:12px 18px 10px}
+.s10 td{padding:5px 16px;vertical-align:baseline;border-bottom:1px solid #09100f30}
+.s10 td:first-child{position:relative;letter-spacing:-.015em}
+.s10 td.kya{background:var(--lime-pale);font-weight:700;width:230px;border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+.s10 mark{font-size:22px}
+.s10 td.kya mark{font-size:24px;background:var(--ink);color:var(--lime)}
+.s10 td.base{color:var(--soft);width:330px}
+.s10 td.base small{font:400 22px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--muted);margin-left:6px}
+.s10 tr:last-child td.kya{border-bottom:2px solid var(--ink)}
+/* rows not yet read stay on the sheet as faint blanks */
+.s10:not(.built) tr.reveal:not(.shown){opacity:.14;transform:none}
+.s10 tr.reveal td:first-child:before{content:'';position:absolute;left:-26px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--brick);transform:scale(0) rotate(45deg);transition:transform .25s var(--ease-out)}
+.s10 tr.now td:first-child:before{transform:scale(1) rotate(45deg)}
+.s10 .tag{display:block;font:400 22px/1.1 var(--sans);letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+</style>
+<script>
+{const two=(x,a,b)=>val(x[a])+' / '+val(x[b]);
+const row=(name,k,b,base='',note='')=>[name+note,k,b+(base?'<small>'+base+'</small>':'')];
+const rows=[
+ row('Class macro-'+D.f1,val(R.macroF1),val(A.macroF1)),
+ row('Hard-mode macro-'+D.f1+'<span class="tag">bots copy human timing</span>',val(R.hardF1),val(A.hardF1)),
+ row('Fraud ROC-AUC / PR-AUC',two(R,'roc','pr'),two(A,'roc','pr'),'','<sup>*</sup>'),
+ row('Unseen frameworks and attacks, ROC-AUC',val(R.unseen),val(A.unseen),'','<sup>*</sup>'),
+ row('Cost per '+D.unit+' sessions',val(R.cost),val(A.cost)),
+ row('Latency '+D.percentiles.join(' / ')+'<span class="tag">budget under '+D.budget+' ms</span>',two(R,'p50','p95'),'Not timed'),
+ row('Decisions with reasons',val(R.reasonsCoverage),'Not reported'),
+ row('Human recordings allowed',val(R.humans),val(A.humans)),
+ row('Real agent runs, cost per 1,000',val(R.agent),val(A.agent))];
+const tbl=`<table><thead><tr><th>Metric</th><th class="kya">KYA</th><th>Rules</th></tr></thead><tbody>${rows.map(r=>`<tr class="reveal"><td>${r[0]}</td><td class="kya">${r[1]}</td><td class="base">${r[2]}</td></tr>`).join('')}</tbody></table>`;
+const el=slide('A20 <em>evaluation results</em>','Arnav',
+ `<div class="sheet"><aside class="margin">
+   <p><b>Reused test split.</b> We chose A20 after seeing results on these accounts.</p>
+   <p>We scored ${R.size} sessions. KYA allowed ${R.fraud} fraudulent sessions. A verification request can still let fraud through.</p>
+   <p>At 1% fraud, estimated cost per 1,000 was ${R.scenario} for KYA and ${A.scenario} for rules.</p>
+   <p class="ink"><sup>*</sup> Simulated fraud can be easier to spot.</p>
+  </aside>${tbl}</div>`,'light s10');
+onStep(el,(s,n)=>s.querySelectorAll('tbody tr').forEach((r,i)=>r.classList.toggle('now',i===n-1&&!s.classList.contains('built'))));}
+</script>

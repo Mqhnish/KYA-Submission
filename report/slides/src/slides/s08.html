@@ -1,0 +1,83 @@
+<style>
+.s08 h2{font-size:80px;margin:26px 0 18px}
+.s08 main{gap:0;padding-bottom:12px}
+.s08 .bench{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:64px;align-items:stretch;height:100%;max-height:590px}
+.s08 .left{display:flex;flex-direction:column;gap:26px;min-width:0}
+/* the event log, as it would have been and as it is stored */
+.s08 .log{margin:0;background:var(--card);border:1.5px solid var(--ink);padding:22px 30px 18px;position:relative}
+.s08 .log figcaption{display:flex;justify-content:space-between;align-items:baseline;font:600 24px/1.2 var(--sans);letter-spacing:-.01em;padding-bottom:12px;border-bottom:1.5px solid var(--ink)}
+.s08 .log figcaption small{font-size:20px;color:var(--muted);text-transform:none;letter-spacing:.2px}
+.s08 .ev{display:grid;grid-template-columns:170px 330px 1fr;align-items:center;gap:22px;padding:9px 0;border-bottom:1px dashed #09100f35;font:24px/1.3 var(--mono)}
+.s08 .ev:last-child{border-bottom:0}
+.s08 .ev .k{color:var(--muted);font-size:22px}
+.s08 .raw{justify-self:start;color:var(--muted);white-space:nowrap}
+.s08 .raw s{position:relative;text-decoration:none;color:var(--ink);padding:0 4px}
+.s08 .raw s:after{content:'';position:absolute;inset:-3px -4px;background:var(--ink);transform-origin:left;transform:scaleX(1)}
+.s08 .kept{justify-self:start;font:600 24px/1.2 var(--sans);letter-spacing:-.01em;background:var(--ink);color:var(--lime);padding:4px 12px;white-space:nowrap}
+.active.s08 .raw s:after{animation:s08bar .5s var(--ease-out) both;animation-delay:calc(.9s + var(--i)*.34s)}
+.active.s08 .kept{animation:s08kept .4s var(--ease-out) both;animation-delay:calc(1.25s + var(--i)*.34s)}
+@keyframes s08bar{from{transform:scaleX(0)}}
+@keyframes s08kept{from{opacity:0;transform:translateX(-14px)}}
+/* accessibility slice, set as a specimen tag */
+.s08 .slice{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto auto;gap:8px 36px;align-items:end;border-top:5px solid var(--ink);padding-top:16px}
+.s08 .slice p{font-size:28px;line-height:1.22;max-width:470px;grid-row:1/3;align-self:end}
+.s08 .slice .cap{grid-column:2/4;font:600 22px/1.1 var(--sans);font-style:normal;color:var(--ink)}
+.s08 .slice div{display:flex;flex-direction:column;gap:4px}
+.s08 .slice b{font:400 56px/1 var(--serif);font-style:italic}
+.s08 .slice b mark{font-size:32px}
+.s08 .slice span{font-size:22px;color:var(--muted)}
+/* receipts, hash-chained */
+.s08 .chain{position:relative;display:flex;flex-direction:column;gap:22px;align-self:start}
+.s08 .rcpt{position:relative;background:var(--ink);color:var(--white);padding:10px 20px 8px;font:22px/1.2 var(--mono)}
+.s08 .rcpt{width:calc(100% - 56px)}.s08 .rcpt:nth-of-type(2){margin-left:28px}.s08 .rcpt:nth-of-type(3){margin-left:56px}
+.s08 .chain>small{font:20px/1 var(--sans);letter-spacing:.2px;text-transform:none;color:var(--muted);margin-bottom:-12px;align-self:flex-end}
+.s08:not(.built) .chain.reveal:not(.shown){opacity:.14;transform:none}
+.s08 .rcpt .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.s08 .rcpt .stamp{font-size:22px;padding:2px 9px;border-width:3px;transform:rotate(-4deg)}
+.s08 .rcpt .stamp.green{color:var(--mint)}.s08 .rcpt .stamp.orange{color:var(--hot)}
+.s08 .rcpt ol{margin:0 0 4px;padding-left:28px;font:24px/1.16 var(--sans);letter-spacing:-.01em;color:var(--mist)}
+.s08 .rcpt .h{display:flex;justify-content:space-between;gap:12px;color:var(--grey)}
+.s08 .rcpt .h.end{border-top:1px dashed #ffffff40;padding-top:5px}
+.s08 .rcpt .h i,.s08 .rcpt .h u{font-style:normal;text-decoration:none;color:var(--lime)}
+.s08 .wire{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.s08 .wire path{fill:none;stroke:var(--moss);stroke-width:3;stroke-dasharray:var(--l);stroke-dashoffset:var(--l);transition:stroke-dashoffset .45s var(--ease-out)}
+.s08 .wire circle{fill:var(--moss);opacity:0;transition:opacity .2s}
+.s08 .chain.shown .wire path,.s08.built .wire path{stroke-dashoffset:0}
+.s08 .chain.shown .wire circle,.s08.built .wire circle{opacity:1;transition-delay:.4s}
+.s08 .chain.shown .wire .p2{transition-delay:.4s}.s08 .chain.shown .wire .c2{transition-delay:.8s}
+.s08 .note{font-size:22px;line-height:1.25;color:var(--muted);margin-top:-6px}
+.s08 .note b{color:var(--ink);font-weight:650}
+.s08 .note mark{font-size:1em}
+@media(prefers-reduced-motion:reduce){.s08 .wire path{stroke-dashoffset:0}}
+</style>
+<script>
+{const ev=(i,k,raw,kept)=>`<div class="ev" style="--i:${i}"><span class="k">${k}</span><span class="raw">${raw}</span><span class="kept">${kept}</span></div>`;
+const rc=(st,reasons,prev,hash)=>`<div class="rcpt"><div class="top"><span class="h">prev&nbsp;<u>${prev}</u></span>${stamp(st)}</div><ol>${reasons.map(r=>'<li>'+r+'</li>').join('')}</ol><div class="h end"><span>signed ${D.signature}</span><span>hash&nbsp;<i>${hash}</i></span></div></div>`;
+const el=slide('What we <em>record and verify</em>','Mohnish → Anay',
+ `<div class="bench"><div class="left">
+  <figure class="log"><figcaption>What the logger keeps <small>illustrative session</small></figcaption>
+   ${ev(0,'keydown','key <s>which key</s>','a key was pressed')}
+   ${ev(1,'keydown','key <s>which key</s>','a key was pressed')}
+   ${ev(2,'input','amount <s>the value</s>','its length')}
+   ${ev(3,'input','note <s>the value</s>','its length')}
+   ${ev(4,'participant','name <s>on the form</s>','a participant code')}
+  </figure>
+  <div class="slice"><p>Assistive tools can produce very regular timing. We tested this in simulated sessions.</p>
+   <em class="cap">Assistive-tech sessions</em><div><b>${val(D.access.steppedUp)}</b><span>stepped up</span></div><div><b>${val(D.access.blocked)}</b><span>blocked</span></div></div>
+ </div>
+ <div class="chain reveal"><small>Illustrative receipts</small>
+  ${rc(0,['Payee is in the mandate','Typing rhythm looks human'],'h<sub>0</sub>','h<sub>1</sub>')}
+  ${rc(2,['Payee is outside the mandate','Keys arrive in bursts'],'h<sub>1</sub>','h<sub>2</sub>')}
+  ${rc(0,['Amount is under the cap','Known device for this account'],'h<sub>2</sub>','h<sub>3</sub>')}
+  <svg class="wire" aria-hidden="true"><path class="p1"/><path class="p2"/><circle class="c1" r="6"/><circle class="c2" r="6"/></svg>
+  <p class="note">Each receipt is signed and carries the hash of the one before it. Ranked reasons on <b>${val(R.reasonsCoverage)}</b> of test decisions.</p>
+ </div></div>`,'acid s08');
+// wire each receipt's hash to the prev field of the next one
+const place=()=>{const c=el.querySelector('.chain'),cr=c.getBoundingClientRect(),k=cr.width/c.offsetWidth||1;
+ const box=n=>{const b=n.getBoundingClientRect();return {l:(b.left-cr.left)/k,r:(b.right-cr.left)/k,t:(b.top-cr.top)/k,b:(b.bottom-cr.top)/k}};
+ const hs=[...c.querySelectorAll('.h.end i')],ps=[...c.querySelectorAll('.top u')];
+ [0,1].forEach(i=>{const a=box(hs[i]),z=box(ps[i+1]),x1=(a.l+a.r)/2,y1=a.b+4,x2=(z.l+z.r)/2,y2=z.t-4,m=(y1+y2)/2;
+  const p=c.querySelector('.p'+(i+1)),d=`M${x1} ${y1}V${m}H${x2}V${y2}`;p.setAttribute('d',d);p.style.setProperty('--l',Math.ceil(p.getTotalLength()));
+  const o=c.querySelector('.c'+(i+1));o.setAttribute('cx',x2);o.setAttribute('cy',y2)})};
+onEnter(el,()=>{place()});}
+</script>

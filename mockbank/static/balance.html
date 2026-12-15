@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bank: Balance</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="balance">
+<header><b>Kagaz Bank<small>Synthetic demo</small></b><nav aria-label="Main"><a id="nav_balance" href="/balance">Balance</a><a id="nav_payee" href="/payee">Add beneficiary</a><a id="nav_transfer" href="/transfer">Transfer</a><a id="nav_pay" href="/pay">Pay merchant</a><a id="nav_logout" href="#" onclick="Bank.logout();return false;">Log out</a></nav></header>
+<main><div class="card">
+<h1 id="greeting">Balance</h1>
+<p class="sub">Available balance</p>
+<div class="big" id="balance">...</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h2>Saved beneficiaries</h2><ul id="payees"></ul>
+<div class="actions"><button id="go_transfer" type="button" onclick="Bank.go('/transfer')">Transfer money</button>
+<button id="go_pay" type="button" class="secondary" onclick="Bank.go('/pay')">Pay a merchant</button></div>
+</div></main>
+<script src="/static/logger.js"></script><script src="/static/bank.js"></script>
+<script>
+Bank.api("/api/balance").then(function (r) {
+  Bank.show("greeting", r.name);
+  Bank.show("balance", Bank.inr(r.balance_inr));
+  var ul = document.getElementById("payees");
+  r.payees.forEach(function (p) { var li = document.createElement("li"); li.textContent = p.name + " (" + p.payee_id + ")"; ul.appendChild(li); });
+});
+</script>
+</body></html>

@@ -1,0 +1,32 @@
+{
+  "model": {
+    "calibration": "isotonic on val (stage 1 one-vs-rest, renormalised); stage 2 beta calibration, fitted on val plus account-grouped out-of-fold train scores",
+    "data_fingerprint": "e19d4dfdc16495704d61374425fde36b7c7af1d9",
+    "dropped": [],
+    "explainer": "shap.TreeExplainer",
+    "model": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "n_features": 62,
+    "n_train": 3820,
+    "n_val": 878,
+    "risk_calibration": "beta_pooled",
+    "risk_floor": 0.001,
+    "stage1_params": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.03,
+      "max_iter": 500,
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 40
+    },
+    "stage1_val_logloss": 0.03266853277718763,
+    "stage2_params": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.05,
+      "max_iter": 300,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 20
+    },
+    "stage2_val_logloss": 0.07890455812572132,
+    "trained_utc": null,
+    "use_mandate_rules": true
+  }
+}

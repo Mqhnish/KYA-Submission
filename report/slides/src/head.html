@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KYA — Know Your Agent / Team Tokenisers</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box}
+:root{--black:#09100f;--ink:#09100f;--lime:#d3ff51;--white:#f5f5eb;--paper:#f2f1e9;--hot:#ff754e;--moss:#356046;--sage:#a2d9c4;--grey:#a5b3aa;--brick:#a8172b;--green:#066b47;
+ --muted:#56645b;--soft:#36423b;--mist:#dde4da;--card:#fbfaf4;--cheque:#eef0e4;--cheque-bad:#f3ebe1;--ring:#d8d6c8;
+ --lime-pale:#dff3b2;--hot-pale:#ffdacc;--deep:#173837;--pen:#13306b;--wire:#4f7a69;--panel:#10201c;--allow:#066b47;--stepup:#245ea6;--hold:#c07000;--block:var(--brick);--tbd-bg:#ffdb94;--tbd-ink:#652902;--mint:#5fd39a;
+ --display:"Anek Latin","Arial Narrow",sans-serif;--sans:"Mukta","Segoe UI",Arial,sans-serif;--serif:Georgia,"Times New Roman",serif;--mono:Consolas,"SF Mono",Menlo,ui-monospace,monospace;
+ --ease:cubic-bezier(.25,.76,.16,1);--ease-out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;background:#020505;color:var(--white);font:28px/1.28 var(--sans);overflow:hidden}
+#frame{position:absolute;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px -800px;perspective:2200px}
+#world,section{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .78s var(--ease)}
+section{overflow:clip;background:var(--black);padding:48px 78px 43px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .55s,transform .75s;backface-visibility:hidden;--accent:var(--lime);--rule:#ffffff35}
+[hidden]{display:none!important}
+section.active,.overview section{opacity:1;pointer-events:auto}
+.overview section{cursor:pointer;box-shadow:0 24px 64px #0007}
+.overview section:hover,.overview section:focus-visible{outline:10px solid var(--lime)}
+section.light{background:var(--paper);color:var(--black);--accent:var(--moss);--rule:#09100f40}
+section.acid{background:var(--lime);color:var(--black);--accent:var(--black);--rule:#09100f55}
+section.danger{--accent:var(--hot)}
+.light.danger{--accent:var(--brick)}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:24px}
+header,footer,.eyebrow,small,th,.tag{font:500 20px/1.3 var(--mono);letter-spacing:1.1px;text-transform:uppercase}
+header,footer{position:relative;z-index:3;flex-shrink:0}
+header{height:52px}
+header b{font:800 40px/1 var(--display);font-stretch:110%;letter-spacing:-1px}
+header b:before{content:'';display:inline-block;width:39px;height:31px;margin-right:15px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 11px);transform:skew(-22deg)}
+header span{margin-right:auto;padding-left:24px;border-left:1px solid var(--rule)}
+header em{font-family:var(--mono);font-style:normal;font-size:20px;text-transform:none;letter-spacing:0;border:1px solid var(--rule);padding:8px 18px;border-radius:24px}
+footer{height:30px;font-size:18px}footer i{flex:1;height:1px;background:var(--rule)}footer i:before{display:block;content:'';width:var(--progress);height:3px;margin-top:-1px;background:var(--accent)}
+h1,h2,h3,p,pre{margin:0}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.03em;font-weight:650;line-height:1.01}
+h1{font-size:150px}h2{font-size:80px;margin:55px 0 24px}h3{font-size:48px}
+em{font-family:var(--serif);font-weight:400;letter-spacing:-.035em}
+h1 em,h2 em,.accent{color:var(--accent)}
+/* title accents: same face as the title, set apart by colour only */
+h1 em,h2 em,h3 em{font-family:var(--display);font-style:normal;font-weight:inherit;letter-spacing:inherit}
+main{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;gap:32px;padding-bottom:25px;min-height:0}
+main>*{position:relative}
+p{letter-spacing:-.022em;text-wrap:balance}
+.lead{font-size:36px;line-height:1.25;letter-spacing:-.035em}
+.eyebrow{color:var(--accent);font-weight:600;letter-spacing:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:42px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{border-top:2px solid var(--rule);padding:27px 0;display:flex;flex-direction:column;gap:18px}
+canvas.print{position:absolute;right:-66px;top:50%;translate:0 -50%;width:840px;height:750px;pointer-events:none}
+.active h2{animation:enter .7s both}
+@keyframes enter{from{opacity:0;transform:perspective(1200px) translate3d(0,47px,-85px) rotateX(-16deg)}}
+@keyframes land{0%,40%{opacity:0;transform:scale(1.65) rotate(-16deg)}80%{transform:scale(.94) rotate(-6deg)}}
+.stamp{font:800 32px/1 var(--display);font-stretch:115%;letter-spacing:1px;display:inline-block;border:4px double currentColor;transform:rotate(-6deg);padding:10px 16px;color:var(--deep)}
+.stamp.green{color:var(--allow)}.stamp.amber{color:var(--stepup)}.stamp.orange{color:var(--hold)}.stamp.red{color:var(--block)}
+.active .stamp{animation:land .68s .32s both}
+mark{font:600 .86em var(--mono);padding:2px 9px;background:var(--tbd-bg);color:var(--tbd-ink);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:26px;text-align:left}
+th,td{padding:10px 14px;border-bottom:1px solid var(--rule)}
+th{font-size:20px;background:var(--black);color:var(--white)}
+/* progressive builds: .reveal items appear one per arrow press */
+.reveal{transition:opacity .45s var(--ease-out),transform .45s var(--ease-out)}
+section:not(.built) .reveal:not(.shown){opacity:0;transform:translateY(14px)}
+#timer{position:absolute;right:65px;bottom:32px;background:var(--panel);color:white;padding:12px 20px;font:22px var(--mono);z-index:20}
+#notes{position:absolute;bottom:83px;left:75px;right:75px;background:var(--ink);color:var(--white);padding:32px 42px;border-left:8px solid var(--lime);box-shadow:0 16px 70px #0006;font-size:32px;line-height:1.32;z-index:20}
+#notes{max-height:730px;overflow:auto;overscroll-behavior:contain;font-size:30px}
+#notes h3{font:650 28px/1.2 var(--sans);color:var(--lime);margin:22px 0 10px}
+#notes p{margin:12px 0}
+#notes .direction{font-size:25px;color:#c7ddd8;border-left:3px solid var(--lime);padding-left:16px}
+#notes small{display:block;color:var(--lime);margin-bottom:12px}
+.overview~#notes,.overview~#timer{display:none}
+:focus-visible{outline:4px solid var(--hot);outline-offset:6px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:opacity .25s!important}}
+/*SLIDE_CSS*/
+</style>
+<div id="frame"><div id="stage"><div id="world"></div><aside id="timer" hidden></aside><aside id="notes" aria-label="Speaker notes" tabindex="0" hidden></aside></div></div>
+<script>
+// Fill from report/RESULTS.md after the test run. Never type a number that is not in that file.
+const DATA = {
+ repoUrl:"KYA-Submission / README.md",
+ // A20 evaluation cohort
+ data:{consentedPeople:"25",realAgentRuns:"80"},
+ access:{steppedUp:"0 of 30",blocked:"0 of 30"},
+ .../*SAVED_RESULTS*/,
+ backup:{
+  "Ablations (class macro-F1)":{"Full model":"0.902","Without timing features":"0.802","Timing features only":"0.813","Without mandate features":"0.869","Mandate hard rules off":"0.902","Without account history":"0.883","Without client fingerprint (leakage check)":"0.883"},
+  "Held-out mandate attacks (held or blocked)":{"Gaming: salami splitting":"11 of 11","Gaming: probing under the cap":"12 of 12","Gaming: burst before expiry":"6 of 6","Gaming: first payment to an allow-listed payee":"10 of 11 (1 step-up)","Stolen mandate replayed from another device":"60 of 60","Session takeover":"150 of 150"},
+  "Latency":{"p50, in-process":"1.08 ms","p95, in-process":"1.52 ms","p95, through the HTTP handler":"4.35 ms"},
+  "Decision receipts: tamper tests":{"Entry edited":"yes","Entry deleted":"yes","Entries reordered":"yes","Last entry cut":"if head anchored"},
+  "Consent and privacy":{"Consented participants":"25","Consented sessions":"68","Real browser-agent runs":"80","Recorded":"Event types and timings, key classes, field lengths","Never recorded":"Key values, field contents, names"}
+ },
+ // Fixed facts from the brief, the policy and the timing plan (not results)
+ minutes:[.5,1.5,.75,1.5,1.25,1.5,1,1,5,2.25,1.5,.75,1,.5],
+ year:2026,problem:2,trust:"0–100",budget:100,percentiles:["p50","p95"],features:62,groups:7,
+ stages:[1,2],days:30,cap:15000,signature:"Ed25519",scenarios:25,
+ unit:"1,000",target:"5%",f1:"F1",actions:["Allow","Step-up","Hold","Block"],
+ stamps:["CLEARED","VERIFY","HOLD","DISHONOURED"],legit:[0,20,150,500],fraud:[1,.3,.1,0],
+ floor:.9,amount:25000,maxAmount:200000,step:100,p:.001
+};
+const D=DATA,R=D.results,A=R.baseline,M=D.misses;
+const world=document.querySelector('#world'),stage=document.querySelector('#stage'),timer=document.querySelector('#timer');
+const $=id=>document.getElementById(id);
+const val=x=>x==='TBD'?'<mark>TBD</mark>':String(x).replaceAll('&','&amp;').replaceAll('<','&lt;');
+const money=x=>'₹'+Math.round(x).toLocaleString('en-IN');
+const pct=x=>+(x*100).toFixed(3)+'%';
+const card=(a,b)=>`<div class="card"><h3>${a}</h3><div>${b}</div></div>`;
+const grid=(...items)=>`<div class="grid">${items.join('')}</div>`;
+const stamp=i=>`<span class="stamp ${['green','amber','orange','red'][i]}">${D.stamps[i]}</span>`;
+const table=(heads,rows)=>`<table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table>`;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+// The expected-cost policy, shared by any slide that needs it. Returns {costs, best, guarded}.
+function policy(amount,p){
+ const costs=D.legit.map((c,i)=>(1-p)*c+p*D.fraud[i]*amount);
+ let best=costs.indexOf(Math.min(...costs)),guarded=false;
+ if(best===3&&p<D.floor){best=2;guarded=true} // the model alone never blocks below p = 0.9; it holds
+ return {costs,best,guarded};
+}
+
+const slides=[],mainCount=D.minutes.length,enterHooks=new Map(),stepHooks=new Map();
+const chapters=['Perfios × IIT Bombay Techfest '+D.year,'The problem','The decision','The models','The mandate','The policy','The evidence','Responsible design','Kagaz Bank','Evaluation','A20 results','A20 decisions','Bank pilot','Reproduction'];
+function slide(title,speaker,content,cls=''){
+ const i=slides.length,el=document.createElement('section');
+ el.className=cls;
+ el.style.setProperty('--progress',((i%mainCount+1)/(i<mainCount?mainCount:Object.keys(D.backup).length)*100)+'%');
+ el.innerHTML=`<header><b>KYA</b><span>${chapters[i]||'Q&A appendix'}</span><em>${speaker}</em></header>`+
+ (title?`<h2>${title}</h2>`:'')+`<main>${content}</main><footer>Team Tokenisers <i></i>${i<mainCount?String(i+1).padStart(2,'0')+' / '+mainCount:'B'+(i-mainCount+1)}</footer>`;
+ world.append(el);slides.push(el);
+ return el;
+}
+// fn(el) runs each time the slide becomes the active one. It may return a cleanup function.
+const onEnter=(el,fn)=>enterHooks.set(el,fn);
+// fn(el, shownCount) runs after each build step on that slide.
+const onStep=(el,fn)=>stepHooks.set(el,fn);
+
+// Behavioural fingerprint: ridges that resolve into scattered samples toward one edge.
+function drawPrint(canvas,progress=1,tilt=0){
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(2,0,0,2,840,770);
+ ctx.clearRect(-420,-385,840,770);
+ ctx.rotate(.36+tilt);
+ let seed=17;
+ function random(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let ring=0;ring<36;ring++){
+  const radius=15+ring*8.2,dots=Math.ceil(radius*1.38);
+  let prev=null;
+  for(let j=0;j<=dots;j++){
+   const a=j/dots*Math.PI*2,t=radius/305;
+   const v=radius*(1+.058*Math.cos(3*a+.8)+.034*Math.sin(5*a+t*3));
+   let x=v*Math.cos(a)*.92+20*Math.sin(a*2+t*2)*t;
+   let y=v*Math.sin(a)*1.12-49*(1-t)+12*Math.sin(x/45+t*4);
+   x+=27*Math.sin(y/86+t*1.3);
+   const edge=Math.max(0,Math.min(1,(x-y*.14+42)/267));
+   const noise=edge**2*100+(1-progress)*220;
+   x+=(random()-.28)*noise;y+=(random()-.5)*noise;
+   const shade=random(),size=random(),skip=random();
+   const cut=(ring%7===0&&Math.sin(a*3+ring)>.82)||(ring%5===2&&Math.sin(a*2-ring)>.91);
+   if(cut||skip<edge*.22||ring>progress*41){prev=null;continue}
+   const hue=edge>.52&&shade>.45?'#ff9664':shade>.55?'#d5ff64':'#9df8a6';
+   ctx.globalAlpha=(.58+.42*shade)*(1-Math.max(0,t-.85)*3.7);
+   if(prev&&edge<.23&&Math.hypot(x-prev[0],y-prev[1])<12){
+    ctx.strokeStyle=hue;ctx.lineWidth=3.6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...prev);ctx.lineTo(x,y);ctx.stroke();
+   }else{ctx.fillStyle=hue;ctx.beginPath();ctx.arc(x,y,1.3+size*1.85,0,Math.PI*2);ctx.fill()}
+   prev=[x,y];
+  }
+ }
+ ctx.globalAlpha=1;
+}
+function revealPrint(canvas){
+ if(reduced.matches){drawPrint(canvas);return()=>{}}
+ const started=performance.now();let raf;
+ const frame=now=>{const p=Math.min(1,(now-started)/1050);drawPrint(canvas,1-(1-p)**3,(1-p)*-.46);if(p<1)raf=requestAnimationFrame(frame)};
+ raf=requestAnimationFrame(frame);
+ return()=>{cancelAnimationFrame(raf);drawPrint(canvas)};
+}
+const printCanvas=(cls='')=>`<canvas class="print ${cls}" width="1680" height="1540" aria-hidden="true"></canvas>`;
+</script>

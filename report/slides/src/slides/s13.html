@@ -1,0 +1,59 @@
+<style>
+.s13 main{flex-direction:row;align-items:center;justify-content:space-between;gap:40px}
+.s13 canvas.print{left:-400px;right:auto;width:760px;height:690px;opacity:.3}
+.s13 .thanks{position:relative;z-index:1;align-self:center;max-width:780px}
+.s13 h1{font-size:150px;line-height:.92;letter-spacing:-.05em}
+.s13 h1 em{color:var(--lime);display:block;margin-top:10px}
+.s13 .repo{display:inline-flex;align-items:stretch;margin-top:52px;border:1.5px solid #f5f5eb66;font:500 26px/1 var(--mono);letter-spacing:-.3px}
+.s13 .repo span{padding:16px 20px}
+.s13 .repo span:first-child{background:var(--white);color:var(--ink);font:650 22px/1 var(--sans);letter-spacing:.2px;display:flex;align-items:center}
+.s13 .offline{margin-top:22px;font-size:26px;color:var(--grey);letter-spacing:-.02em}
+/* the receipt tape: the reproduction run, printed in order */
+.s13 .tape{position:relative;width:600px;flex-shrink:0;margin-right:6px;background:var(--paper);color:var(--ink);padding:26px 34px 22px;transform:rotate(1.6deg);
+ --perf:radial-gradient(circle at 9px 0,transparent 7px,var(--paper) 7.5px) 0 0/18px 10px repeat-x}
+.s13 .tape:before,.s13 .tape:after{content:'';position:absolute;left:0;right:0;height:10px;background:var(--perf)}
+.s13 .tape:before{top:-9px;transform:scaleY(-1)}
+.s13 .tape:after{bottom:-9px}
+.s13 .tape h4{margin:0 0 10px;font:400 italic 32px/1 var(--serif);letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px dashed #09100f55;padding-bottom:14px}
+.s13 .tape h4 small{font:500 22px/1 var(--mono);letter-spacing:.3px;text-transform:none;color:#09100f99}
+.s13 ol{list-style:none;margin:0;padding:0;position:relative}
+.s13 li{display:grid;grid-template-columns:30px 1fr;column-gap:16px;padding:6px 0;position:relative}
+.s13 li code{font:600 28px/1.1 var(--mono);letter-spacing:-.6px}
+.s13 li code i{font-style:normal;color:#09100f70;font-weight:400}
+.s13 li span{grid-column:2;font:400 22px/1.25 var(--sans);color:#09100fb0;letter-spacing:-.01em;margin-top:3px}
+/* chain node and link to the previous step */
+.s13 li b{grid-row:1/3;position:relative;width:14px;height:14px;margin:9px 0 0 7px;border:2.5px solid var(--ink);border-radius:50%;background:var(--paper);z-index:1}
+.s13 ol:before{content:'';position:absolute;left:12.5px;top:22px;bottom:52px;width:2.5px;background:var(--ink);transform-origin:top}
+.s13 li.num b{background:var(--moss);border-color:var(--moss)}
+.s13 li.num code{color:var(--moss)}
+.s13 .tape p{margin-top:16px;padding-top:14px;border-top:1.5px dashed #09100f55;font:500 22px/1.3 var(--mono);color:#09100f99;text-transform:none;letter-spacing:.2px}
+/* the one moment: the tape feeds out of the printer, top to bottom */
+.active.s13 .tape{animation:s13feed .95s .15s var(--ease-out) both}
+@keyframes s13feed{from{clip-path:inset(0 -20px 100% -20px);transform:rotate(1.6deg) translateY(-26px)}to{clip-path:inset(-20px -20px -20px -20px)}}
+.active.s13 li{animation:s13line .4s var(--ease-out) both;animation-delay:calc(.3s + var(--i) * 110ms)}
+@keyframes s13line{from{opacity:0}}
+.active.s13 ol:before{animation:s13link .8s .35s var(--ease-out) both}
+@keyframes s13link{from{transform:scaleY(0)}}
+.active.s13 h1{animation:enter .8s both}
+</style>
+<script>
+{
+const run=[
+ ['venv','Install the pinned packages'],
+ ['test','Run the local tests'],
+ ['public-check','Build and check the synthetic demo'],
+ ['serve-public','Start the scorer'],
+ ['bank-public','Start the bank in another terminal']
+];
+const el=slide('','Mohnish',`${printCanvas()}
+<div class="thanks"><h1>Thank you.<em>Questions?</em></h1>
+<div class="repo"><span>Code</span><span>${val(D.repoUrl)}</span></div>
+<p class="offline">The synthetic demo runs offline.</p></div>
+<div class="tape" aria-label="Commands to run the synthetic demo">
+ <h4>Run the demo <small>local setup</small></h4>
+ <ol>${run.map(([c,d],i)=>`<li style="--i:${i}" class="${c==='public-check'?'num':''}"><b></b><code><i>$ </i>make ${c}</code><span>${d}</span></li>`).join('')}</ol>
+ <p>Use separate terminals for the last two commands. The A20 numbers also need our private consented and real-agent inputs.</p>
+</div>`,'s13');
+onEnter(el,()=>revealPrint(el.querySelector("canvas.print")));
+}
+</script>

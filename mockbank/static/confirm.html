@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bank: Confirm</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/static/style.css"></head>
+<body data-page="confirm">
+<header><b>Kagaz Bank<small>Synthetic demo</small></b><nav aria-label="Main"><a id="nav_balance" href="/balance">Balance</a><a id="nav_payee" href="/payee">Add beneficiary</a><a id="nav_transfer" href="/transfer">Transfer</a><a id="nav_pay" href="/pay">Pay merchant</a><a id="nav_logout" href="#" onclick="Bank.logout();return false;">Log out</a></nav></header>
+<main><div class="card">
+<h1>Confirm payment</h1>
+<div class="slip"><p id="summary">Loading...</p></div>
+<div class="actions"><button id="confirm_btn" type="button">Confirm</button>
+<button id="cancel_btn" type="button" class="secondary" onclick="Bank.go('/balance')">Cancel</button></div>
+<div id="err" class="err" role="alert"></div>
+<p id="done" class="note" role="status"></p>
+</div></main>
+<script src="/static/logger.js"></script><script src="/static/bank.js"></script>
+<script>
+var txn = new URLSearchParams(location.search).get("txn") || "";
+Bank.api("/api/txn/" + encodeURIComponent(txn)).then(function (t) {
+  Bank.show("summary", "Send " + Bank.inr(t.amount_inr) + " to " + t.payee_id + " (" + t.kind + ")?");
+}).catch(function (err) { Bank.show("err", err.message); });
+// Nothing is left to confirm or cancel: the second button (same id, so logs stay comparable) goes back.
+function finish() {
+  document.getElementById("confirm_btn").hidden = true;
+  var back = document.getElementById("cancel_btn");
+  back.textContent = "Back to balance";
+  back.className = "";
+  back.focus();
+}
+document.getElementById("confirm_btn").addEventListener("click", function () {
+  Bank.show("err", "");
+  Bank.api("/api/confirm", { txn_id: txn })
+    .then(function (r) {
+      Bank.show("done", "Done. New balance " + Bank.inr(r.balance_inr) + ".");
+      finish();
+    })
+    .catch(function (err) {
+      Bank.show("err", err.message);
+      if (err.status === 403) finish();  // the bank refused this payment
+    });
+});
+</script>
+</body></html>

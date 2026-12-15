@@ -1,0 +1,77 @@
+<style>
+.s03 h2{font-size:80px;margin:26px 0 18px}
+.s03 main{gap:22px}
+.s03 .pair{display:grid;grid-template-columns:1fr 1fr;gap:44px;perspective:1400px}
+.s03 .leaf{position:relative;height:418px;color:var(--ink);background:var(--cheque);padding:24px 30px 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 2px 0 #c9cdbd,0 26px 50px #0008;rotate:-1.2deg}
+.s03 .leaf.bad{background:var(--cheque-bad);rotate:1.2deg}
+.s03 .leaf>*{position:relative}
+.s03 .leaf svg.wash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.s03 .top{display:flex;justify-content:space-between;align-items:flex-start}
+.s03 .bank{font:italic 400 36px/1 var(--serif);letter-spacing:-.02em}
+.s03 .bank small{display:block;margin-top:6px;font:22px/1 var(--mono);text-transform:none;letter-spacing:0;color:#09100f99}
+.s03 .drawer{font:600 22px/1 var(--mono);border:2px solid var(--ink);padding:7px 10px 7px 26px;position:relative;background:#fff8}
+.s03 .drawer:before{content:'';position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;border:2px solid var(--ink)}
+/* the pay line and the mandate boundary */
+.s03 .pay{margin-top:30px;height:96px;display:flex;align-items:flex-end;gap:16px}
+.s03 .pay>b{font:650 26px/1 var(--sans);padding-bottom:12px}
+.s03 .line{position:relative;flex:1;height:100%;border-bottom:2px solid #09100f80}
+.s03 .scope{position:absolute;left:0;top:0;bottom:-12px;width:48%;border:3px dashed var(--green);border-radius:4px}
+.s03 .scope span{position:absolute;left:10px;top:-14px;padding:0 8px;font:22px/28px var(--mono);color:var(--green);background:var(--cheque)}
+.s03 .bad .scope span{background:var(--cheque-bad)}
+.s03 .payee{position:absolute;bottom:8px;left:22px;font:italic 400 48px/1 var(--serif);letter-spacing:-.02em;white-space:nowrap;color:var(--pen)}
+.s03 .bad .payee{left:calc(48% + 26px);color:var(--brick)}
+.s03 .ghost{position:absolute;bottom:10px;left:22px;font:italic 400 48px/1 var(--serif);letter-spacing:-.02em;color:#13306b24;white-space:nowrap}
+.s03 .breach{position:absolute;left:48%;top:0;bottom:-12px;width:6px;margin-left:-5px;background:var(--brick);border-radius:2px;transform-origin:50% 100%}
+/* clause readout */
+.s03 .clauses{display:flex;gap:26px;margin-top:22px;font:22px/1 var(--mono)}
+.s03 .clauses span:before{content:'\2713';font-weight:700;color:var(--green);margin-right:7px}
+.s03 .clauses span.x{color:var(--brick)}
+.s03 .clauses span.x:before{content:'\2717';color:var(--brick)}
+.s03 .verdict{display:flex;align-items:flex-end;justify-content:space-between;margin-top:auto;padding-bottom:14px}
+.s03 .trust{font:650 28px/1 var(--sans);letter-spacing:-.02em}
+.s03 .trust small{display:block;font:24px/1.3 var(--mono);text-transform:none;letter-spacing:0;color:#09100fd0;margin-top:6px}
+.s03 .leaf .stamp{font-size:36px;padding:10px 14px;border-width:6px;position:absolute;right:20px;bottom:70px;background:#ffffff40}
+.s03 .micr{margin:0 -30px;padding:10px 30px 12px;border-top:1px solid #09100f30;font:24px/1 var(--mono);letter-spacing:4px;color:#09100fd0;white-space:nowrap;overflow:hidden}
+.s03 .seal{position:absolute;right:18px;top:62px;width:120px;height:120px;opacity:.55}
+.s03 .cap{font-size:26px;color:var(--grey);text-wrap:wrap}
+.s03 .cap b{color:var(--white);font-weight:600}
+.s03 .cap .tiny{font:22px var(--mono);color:#a5b3aa99;display:block;margin-top:6px}
+/* entrance: leaves land, payee is written, the breach shows, stamps fall */
+.active.s03 .leaf{animation:s03land .7s var(--ease-out) both}
+.active.s03 .leaf.bad{animation-delay:.12s}
+@keyframes s03land{from{opacity:0;transform:translateY(40px) rotateX(18deg)}}
+.active.s03 .payee{animation:s03write .65s var(--ease-out) .75s both}
+.active.s03 .bad .payee{animation-delay:1.05s}
+@keyframes s03write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.active.s03 .breach{animation:s03breach .35s var(--ease-out) 1.6s both}
+@keyframes s03breach{from{opacity:0;transform:scaleY(.2)}}
+.active.s03 .clauses span{animation:s03fade .3s var(--ease-out) both;animation-delay:calc(1.3s + var(--i)*70ms)}
+.active.s03 .bad .clauses span{animation-delay:calc(1.75s + var(--i)*70ms)}
+@keyframes s03fade{from{opacity:0}}
+.active.s03 .leaf .stamp{animation-delay:1.55s}
+.active.s03 .leaf.bad .stamp{animation-delay:2.15s}
+.active.s03 .cap{animation:s03fade .5s var(--ease-out) 2.5s both}
+</style>
+<script>
+{
+ // guilloche wash: interleaved sine bands, and a rosette seal for the signed mandate
+ const wash=(c)=>{let p='';for(let k=0;k<14;k++){let d='';for(let x=0;x<=720;x+=8){const y=330+k*3.2+16*Math.sin(x/38+k*.45)+9*Math.sin(x/17-k*.3);d+=(x?'L':'M')+x+' '+y.toFixed(1)}p+=`<path d="${d}"/>`}
+  return `<svg class="wash" viewBox="0 0 720 420" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width=".8" opacity=".32">${p}</g></svg>`};
+ const seal=(c)=>{let p='';for(let k=0;k<9;k++){let d='';for(let j=0;j<=240;j++){const a=j/240*Math.PI*2,r=40+9*Math.sin(12*a+k*.7)+4*Math.cos(7*a-k);d+=(j?'L':'M')+(60+r*Math.cos(a)).toFixed(1)+' '+(60+r*Math.sin(a)).toFixed(1)}p+=`<path d="${d}"/>`}
+  return `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width=".9">${p}</g></svg>`};
+ const clauses=bad=>['signature','payee','amount','window'].map((c,i)=>`<span class="${bad&&c==='payee'?'x':''}" style="--i:${i}">${c}</span>`).join('');
+ const leaf=(bad,payee,note,micr)=>`<div class="leaf${bad?' bad':''}">${wash(bad?'#a8172b':'#356046')}${seal(bad?'#a8172b':'#356046')}
+  <div class="top"><div class="bank">Kagaz Bank<small>UPI Circle mandate, signed ${D.signature}</small></div><span class="drawer">LLM agent</span></div>
+  <div class="pay"><b>Pay</b><div class="line"><div class="scope"><span>mandate scope</span></div>${bad?'<i class="breach"></i><span class="ghost">Phone biller</span>':''}<span class="payee">${payee}</span></div></div>
+  <div class="clauses">${clauses(bad)}</div>
+  <div class="verdict"><div class="trust">Example<small>${note}</small></div></div>
+  ${stamp(bad?3:0)}
+  <div class="micr" aria-hidden="true">${micr}</div></div>`;
+ slide('What did the customer <em>approve?</em>','Mohnish',`
+<div class="pair">
+ ${leaf(false,'Phone biller','Allowed','⑆ KAGAZ ⑆ SYNTHETIC ⑈')}
+ ${leaf(true,'New payee','Blocked','⑆ KAGAZ ⑆ SYNTHETIC ⑈')}
+</div>
+<p class="cap"><span><b>Both signatures are genuine.</b> The customer gave the agent permission to pay the phone company. Only the first cheque matches.</span><span class="tiny">demo sessions, synthetic accounts</span></p>`,'s03');
+}
+</script>

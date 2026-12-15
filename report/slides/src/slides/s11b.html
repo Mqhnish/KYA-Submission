@@ -1,0 +1,31 @@
+<style>
+.s11b h2{font-size:80px;margin:26px 0 18px}
+.s11b main{gap:0;justify-content:flex-start;padding-bottom:10px}
+.s11b .sheet{display:grid;grid-template-columns:300px minmax(0,1fr);gap:44px;align-items:start}
+.s11b .margin{display:flex;flex-direction:column;gap:22px;padding-top:6px;font-size:24px;line-height:1.28;color:var(--soft)}
+.s11b .margin p{text-wrap:pretty}
+.s11b .ink{font:italic 400 26px/1.22 var(--serif);color:var(--brick);border-left:3px solid var(--brick);padding-left:16px}
+.s11b table{font-size:22px;line-height:1.12;border-top:2px solid var(--ink)}
+.s11b th{background:none;color:var(--muted);font-size:20px;padding:10px 14px 8px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.s11b th small{display:block;font:400 18px/1.2 var(--sans);text-transform:none;letter-spacing:0;margin-top:4px}
+.s11b th.now{background:var(--ink);color:var(--lime)}
+.s11b td{padding:5px 8px;vertical-align:baseline;border-bottom:1px solid #09100f30}
+.s11b td.now{background:var(--lime-pale);font-weight:700;border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+.s11b td.base{color:var(--soft)}
+.s11b tr:last-child td.now{border-bottom:2px solid var(--ink)}
+.s11b:not(.built) tr.reveal:not(.shown){opacity:.14;transform:none}
+</style>
+<script>
+{const rows=[
+ ['Legitimate agent runs allowed','agents'],['Consented human sessions allowed','humans'],
+ ['Fraudulent sessions allowed','fraud'],['Amount at risk on allowed fraud','exposure'],
+ ['Cost per 1,000 sessions','cost'],['Cost per 1,000 at 1% fraud','scenario'],
+ ['Legitimate step-up rate','stepUp'],['Legitimate holds + blocks per 1,000','holdsBlocks']];
+const tbl=`<table><thead><tr><th>Metric</th><th class="now">A20</th><th>Rules</th></tr></thead><tbody>${rows.map(([name,key])=>`<tr class="reveal"><td>${name}</td><td class="now">${val(R[key])}</td><td>${val(A[key])}</td></tr>`).join('')}</tbody></table>`;
+slide('Payment decisions <em>against the rules</em>','Arnav',
+ `<div class="sheet"><aside class="margin">
+   <p>Both policies saw the same ${R.size} sessions. Most were simulated.</p>
+   <p>The 1% scenario changes the mix of fraud and legitimate sessions to show how costs vary.</p>
+   <p class="ink">A20 used a previously evaluated split. Independent validation is still needed.</p>
+  </aside>${tbl}</div>`,'light s11b');}
+</script>

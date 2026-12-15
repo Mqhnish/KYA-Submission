@@ -1,0 +1,56 @@
+<style>
+.s12 h2{font-size:80px;margin:26px 0 18px}
+.s12 main{gap:0;justify-content:flex-start;padding-top:22px}
+.s12 .route{display:grid;grid-template-columns:206px 396px 124px 1fr;column-gap:0;position:relative}
+.s12 .route>.legend{font:500 22px/1 var(--mono);color:#f2f1e999;padding:0 0 14px;letter-spacing:.4px}
+.s12 .route>.lg2{grid-column:2/4}
+/* the spine: a track the cursor rides down as gates open */
+.s12 .spine{position:absolute;left:7px;top:44px;bottom:30px;width:2px;background:repeating-linear-gradient(180deg,#f2f1e940 0 6px,transparent 6px 12px)}
+.s12 .cursor{position:absolute;left:-7px;top:0;width:16px;height:16px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 5px var(--black);transition:transform .45s var(--ease-out)}
+.s12 .gate{display:contents}
+.s12 .gate>*{border-top:1px solid #f2f1e92a;padding:17px 0 15px;min-height:92px;display:flex;align-items:center}
+.s12 .n{font:500 22px/1 var(--mono);color:var(--lime);letter-spacing:.2px;justify-content:flex-start;padding-left:34px;position:relative;z-index:1}
+
+.s12 .fail{font:500 24px/1.25 var(--sans);color:var(--hot);position:relative;letter-spacing:-.01em;padding-right:12px}
+.s12 .fail b{font-weight:500}
+.s12 .link svg{width:110px;height:26px;overflow:visible}
+.s12 .link path{fill:none;stroke:var(--lime);stroke-width:2.5;stroke-dasharray:150;stroke-dashoffset:150;transition:stroke-dashoffset .42s .3s var(--ease-out)}
+.s12 .fix{font-size:32px;line-height:1.12;letter-spacing:-.03em;font-weight:560;color:var(--white)}
+.s12 .fix small{display:block;font:400 22px/1.3 var(--sans);text-transform:none;letter-spacing:-.01em;color:#f2f1e9a8;margin-top:6px}
+/* each gate is one build; the whole row arrives as a unit, its parts finish the causal story */
+.s12 .gate.reveal>*{transition:opacity .45s var(--ease-out),transform .45s var(--ease-out)}
+.s12:not(.built) .gate.reveal:not(.shown)>*{opacity:.14;transform:none}
+.s12 .gate.shown .link path,.s12.built .link path{stroke-dashoffset:0}
+.s12 .seal{position:absolute;right:0;top:-150px;width:170px;height:178px;transform:rotate(-8deg);opacity:.14;transition:opacity .5s var(--ease-out),transform .5s var(--ease-out)}
+.s12 .seal.on{opacity:1;transform:rotate(-12deg)}
+@media(prefers-reduced-motion:reduce){.s12 .link path,.s12 .cursor{transition:none!important}}
+.s12 mark{font-size:.95em}
+</style>
+<script>
+{
+const gates=[
+ ['synthetic','Most sessions were simulated','Pilot on consented traffic','with real payment outcomes and a measured fraud rate'],
+ ['key','Public demo key and a device ID that can be copied','Keys in a hardware module','and stronger device binding'],
+ ['frameworks',`Will new agent frameworks behave the same way?`,'Test the agent registry','with real operators declaring their agents'],
+ ['access',`Too many legitimate users needed verification`,'Retest the accessibility rule','with people who use assistive technology'],
+ ['agents',`Only 26 legitimate browser runs in test`,'Test on fresh accounts','and keep whole frameworks aside for testing']
+];
+const link='<svg viewBox="0 0 136 26" preserveAspectRatio="none" aria-hidden="true"><path d="M6 13 H120 M110 4 L124 13 L110 22"/></svg>';
+const seal=`<svg class="seal" viewBox="0 0 200 200" aria-hidden="true">${Array.from({length:18},(_,i)=>`<ellipse cx="100" cy="100" rx="88" ry="${30+i*3.2}" transform="rotate(${i*10} 100 100)" fill="none" stroke="#d3ff51" stroke-width=".7" opacity=".55"/>`).join('')}
+<circle cx="100" cy="100" r="58" fill="#09100f" stroke="#d3ff51" stroke-width="2"/>
+<text x="100" y="110" text-anchor="middle" font-family="Iowan Old Style,Georgia,serif" font-style="italic" font-size="36" fill="#d3ff51">pilot</text></svg>`;
+const el=slide('What would a <em>bank pilot</em> need?','Mohnish',
+ `<div class="route">${seal}<div class="legend"></div><div class="legend lg2">Pilot questions</div><div class="legend">Before real traffic</div>
+ <div class="spine"><i class="cursor"></i></div>
+ ${gates.map(([t,f,a,b])=>`<div class="gate reveal"><div class="n"><span>${t}</span></div><div class="fail"><span><b>${f}</b></span></div><div class="link">${link}</div><div class="fix"><div>${a}<small>${b}</small></div></div></div>`).join('')}</div>`,'s12');
+const place=(n)=>{
+ const cur=el.querySelector('.cursor'),rows=el.querySelectorAll('.gate .n'),sp=el.querySelector('.spine');
+ if(!rows.length)return;
+ const k=Math.max(0,Math.min(n,rows.length)-1),r=rows[k];
+ cur.style.transform=`translateY(${n?r.offsetTop+r.offsetHeight/2-sp.offsetTop-8:-8}px)`;
+ el.querySelector('.seal').classList.toggle('on',n>=rows.length);
+};
+onStep(el,(s,n)=>place(n));
+onEnter(el,()=>{place(el.querySelectorAll('.gate.shown').length)});
+}
+</script>

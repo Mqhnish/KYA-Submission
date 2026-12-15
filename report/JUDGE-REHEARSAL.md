@@ -1,0 +1,85 @@
+# KYA public rehearsal
+
+This kit runs locally with synthetic accounts. It builds a demonstration model from synthetic development data. It contains no recorded users, fitted models, dashboard replays or private evaluation inputs. It cannot reproduce the A20 benchmark.
+
+## Run from a fresh folder
+
+Use Python 3.14 on macOS and make. Install the pinned packages once with internet access.
+
+```sh
+make venv
+```
+
+Run the checks before opening either server. The first run builds the model locally. Later runs verify its SHA-256 against the local build record. Only use a folder you trust. A checksum in the same folder cannot authenticate a downloaded model.
+
+```sh
+make public-check
+```
+
+Read the last JSON line. Look for 900 valid cases, 100 request checks and an empty safety_failures list. The command exits with an error on a broken contract, an invalid receipt chain or an unsafe mandate decision. Read the action counts as well. These scripted cases test behaviour, and their labels do not establish operator accuracy. The p95 measures scorer latency on this machine.
+
+## Check the direct approval profile
+
+For the optional stage-two risk model use this command after setup. It trains on the synthetic training accounts only, runs the public checks and then exercises the 20 short transfers.
+
+```sh
+make direct-check
+```
+
+To present that profile, use the following pair in separate terminals in place of the public pair below. Keep both processes on the same profile. The direct build uses data/dev/public-rehearsal-direct/ and its own bank log.
+
+```sh
+make serve-direct
+```
+
+```sh
+make bank-direct
+```
+
+The model estimates risk for a single payment to a previously paid beneficiary. It can reconsider a hold or block only if its own prior ledger confirms the payee, the amount is typical and at most ₹3,000, and the other risk checks pass. The policy still has to prefer allowing the payment. A missing login and missing history together give no extra approval. A familiar payee alone cannot prove who controls an account.
+
+## Show a payment
+
+Use separate terminals in the same folder. Start scoring first.
+
+```sh
+make serve-public
+```
+
+Check [readiness](http://127.0.0.1:8000/ready). Open the [live dashboard](http://127.0.0.1:8000/dashboard?live=3). Use the live link because replay samples are excluded.
+
+```sh
+make bank-public
+```
+
+Run each scripted stand-in once in a third terminal. Neither uses a browser or an LLM. Keep the explicit bank address on both commands.
+
+```sh
+.venv/bin/python -m demo.scripted_agent legit --account ACC0103 --bank http://127.0.0.1:8011
+```
+
+```sh
+.venv/bin/python -m demo.scripted_agent injected --account ACC0104 --bank http://127.0.0.1:8011
+```
+
+The first payment uses a saved payee. The second redirects the payment outside the signed mandate. Compare the payees, recommendations and reasons. The rehearsal bank checks the exact transaction before debit. Look for `confirmed: true` on the saved payee and HTTP 403 with no debit on the redirect. The injected script exits with status 1 when payment fails, as expected. The standard bank and recording bank retain advisory behaviour.
+
+## Verify a short checkout
+
+Run the separate synthetic owner drill in a temporary bank. It opens no ports and checks actual balance changes against the bank log.
+
+```sh
+make checkout-public
+```
+
+For a manual transfer, open [Kagaz Bank](http://127.0.0.1:8011) and use a synthetic account such as ACC0101, password `demo`. Choose a saved beneficiary. When prompted, compare the account, beneficiary and amount in the bank terminal. Enter the six-digit code only for the intended transfer. Codes expire after two minutes and allow three attempts. This is a local simulation of a separate factor. Anyone who can see the terminal can see the code.
+
+The dashboard displays the scorer’s recommendation. The bank may offer a separate verification step on a short, single transfer of at most ₹10,000 to a previously paid beneficiary, subject to account, automation and mandate checks. A model hold or block never becomes an automatic approval. A missing decision, mismatched transaction or invalid mandate prevents execution. The demo has no production authentication, durable review queue or external settlement.
+
+Stop each server with Ctrl+C. The local build, bank log and receipt files remain under data/dev/public-rehearsal/. Keep them private. Use a fresh unpacked folder to start over. If a port is busy, use the in-process public check. It opens no listening socket.
+
+## What judges can infer
+
+The checks compare stream and full decisions, exercise malformed requests, retries and late events, and verify signed receipts. Two additional bank flows compare confirmed transactions with the live score and check that a refresh keeps its receipt. This does not measure performance on unseen controllers. Sparse telemetry and rejection of legitimate requests remain important limitations.
+
+For independent evidence, a separate evaluator must reserve unused accounts, participants, task histories and controllers before collection. Obtain consent, record provenance and check overlap against all earlier rounds. Freeze the code, model digest, category definitions, input schema and acceptance criteria before scoring. Keep the planned 3,000 labelled sessions and 1,000 challenge cases separate from this public drill. Report every outcome, including false alarms, by source and account. Do not tune on those results.

@@ -1,0 +1,52 @@
+<style>
+.s11 h2{font-size:80px;margin:26px 0 18px}
+.s11:not(.built) .entry.reveal:not(.shown){opacity:.14;transform:none}
+.s11 main{gap:0;justify-content:flex-start;padding-top:18px;padding-bottom:14px}
+.s11 .log{display:grid;grid-template-columns:690px minmax(0,1fr);gap:0 64px;height:100%}
+.s11 .side{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.s11 .entry{position:relative;border-top:1px solid #09100f38;padding-top:14px}
+.s11 .entry.big{border-top:5px solid var(--ink)}
+.s11 .topic{font:650 22px/1 var(--sans);letter-spacing:-.005em;color:var(--muted);margin-bottom:10px}
+/* the claim we made, then struck through in red ink */
+.s11 .claim{font-size:32px;line-height:1.18;letter-spacing:-.025em;color:var(--ink)}
+.s11 .big .claim{font-size:48px;line-height:1.08;letter-spacing:-.035em}
+.s11 .claim span{position:relative;display:block;width:fit-content}
+/* result still open: no strike until the number shows the claim was wrong */
+.s11 .fix{font:italic 400 28px/1.2 var(--serif);color:var(--ink);margin-top:8px;padding-left:24px;position:relative;opacity:0;transform:translateX(-10px);transition:opacity .4s .5s var(--ease-out),transform .4s .5s var(--ease-out);text-wrap:pretty}
+.s11 .big .fix{font-size:32px}
+.s11 .fix:before{content:'';position:absolute;left:2px;top:6px;width:12px;height:16px;border-left:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink)}
+.s11 .fix mark{font-size:24px}
+.s11 .shown .fix,.s11.built .fix{opacity:1;transform:none}
+/* the gaming trace: every payment stops just under the cap */
+.s11 .trace{margin-top:30px;position:relative}
+.s11 .trace svg{width:100%;height:auto;display:block;overflow:visible}
+.s11 .trace .cap{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:10 7}
+.s11 .trace .base{stroke:#09100f55;stroke-width:1.5}
+.s11 .trace rect{fill:var(--moss);transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .35s var(--ease-out);transition-delay:calc(.7s + var(--i)*70ms)}
+.s11 .trace rect.one{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 6;transform:none;transition:none}
+.s11 .trace text{fill:var(--muted);font:22px var(--sans)}
+.s11 .trace text.ill{font-size:18px}
+.s11 .trace text.c{fill:var(--ink)}
+.s11 .shown .trace rect,.s11.built .trace rect{transform:scaleY(1)}
+@media(prefers-reduced-motion:reduce){.s11 .trace rect{transform:scaleY(1)}}
+.s11 .trace.dots{display:flex;flex-wrap:wrap;gap:7px;max-width:650px;margin-top:22px}
+.s11 .trace.dots i{width:20px;height:20px;border-radius:50%;border:2px solid #09100f55;opacity:0;transform:scale(.4);transition:opacity .3s var(--ease-out),transform .3s var(--ease-out);transition-delay:calc(.5s + var(--i)*14ms)}
+.s11 .trace.dots i.ok{background:var(--moss);border-color:var(--moss)}
+.s11 .shown .trace.dots i,.s11.built .trace.dots i{opacity:1;transform:none}
+.s11 .trace.dots span{flex-basis:100%;font:22px var(--sans);color:var(--muted);margin-top:8px}
+@media(prefers-reduced-motion:reduce){.s11 .trace.dots i{opacity:1;transform:none}}
+</style>
+<script>
+{const entry=(topic,claim,fix,extra='',cls='')=>`<div class="entry reveal ${cls}"><div class="topic">${topic}</div><p class="claim">${claim.split('|').map((l,i)=>`<span style="--l:${i}">${l}</span>`).join('')}</p><p class="fix">${fix}</p>${extra}</div>`;
+// illustrative: one payment over the cap, versus the same total split into pieces that each stop just below it
+// one dot per legitimate real-agent run in the test split; the lit ones were allowed
+const trace=`<div class="trace dots" aria-label="${M.realAgentsAllowed} of ${M.realAgentsLegit} allowed">${Array.from({length:+M.realAgentsLegit},(_,i)=>`<i class="${i<+M.realAgentsAllowed?'ok':''}" style="--i:${i}"></i>`).join('')}<span>One dot per legitimate real-agent run. Filled: allowed.</span></div>`;
+const el=slide('How A20 handled <em>real sessions</em>','Arnav',
+ `<div class="log">${entry('Real agents','How often did agents|get direct approval?',
+   `${val(M.realAgentsAllowed)} of ${val(M.realAgentsLegit)} legitimate real-agent runs went straight through. A20 blocked both fraudulent browser runs. The rules blocked all ${val(M.ruleAgentsBlocked)}. These are recommendations. The bank records payment outcomes separately.`,trace,'big')}
+  <div class="side">
+   ${entry('Customer friction','How often did we interrupt customers?',`${val(M.legitStepUp)} of legitimate sessions needed verification (target ${D.target}). Legitimate holds and blocks totalled ${val(M.holdsBlocks)} per 1,000 (target under 10).`)}
+   ${entry('Unseen frameworks','How did KYA handle new frameworks?',`On unfamiliar frameworks, KYA scored ${val(M.unseenF1)} for operator macro-F1. The rules scored ${val(M.unseenRuleF1)}.`,'','open')}
+   ${entry('Security','What would a bank need to secure?','The demo key comes from a public seed. Device binding hashes the user agent, which a replay can copy.')}
+  </div></div>`,'light s11');}
+</script>

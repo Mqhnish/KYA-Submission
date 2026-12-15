@@ -1,0 +1,99 @@
+<style>
+.s02 h2{font-size:80px;margin:26px 0 18px}
+.s02 main{gap:22px;justify-content:flex-start;padding-top:0;padding-bottom:36px}
+.s02:not(.built) .record.reveal:not(.shown){opacity:.14;transform:none}
+/* the fork: a 1444x300 stage drawn 1:1 so SVG paths and offset-paths share coordinates */
+.s02 .fork{width:1444px;height:246px;flex-shrink:0}
+.s02 .fork svg{position:absolute;inset:0;width:1444px;height:262px;overflow:visible}
+.s02 .fork .ln{fill:none;stroke-width:5;stroke-linecap:round}
+.s02 .trunk{stroke:var(--mist)}
+.s02 .ok{stroke:var(--mint)}
+.s02 .bad{stroke:var(--hot)}
+.s02 .tether{fill:none;stroke:var(--hot);stroke-width:2;stroke-dasharray:6 7}
+.s02 .knot{fill:var(--black);stroke:var(--mist);stroke-width:5}
+.s02 .slip{position:absolute;left:0;top:56px;width:318px;background:var(--paper);color:var(--ink);padding:20px 26px 22px;clip-path:polygon(0 0,100% 0,100% 100%,92% 94%,84% 100%,76% 95%,68% 100%,60% 95%,52% 100%,44% 95%,36% 100%,28% 95%,20% 100%,12% 95%,4% 100%,0 96%)}
+.s02 .slip b{display:block;font-size:48px;line-height:1.02;letter-spacing:-.045em;font-weight:650}
+.s02 .slip span{display:block;margin-top:10px;font:22px/1.2 var(--mono);color:var(--moss)}
+.s02 .same{position:absolute;left:360px;top:70px;font:22px/1 var(--mono);color:#f2f1e9a8}
+/* the web page the agent reads */
+.s02 .page{position:absolute;left:356px;top:158px;width:300px;height:100px;background:#fff;border:2px solid #09100f30;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.s02 .page i{display:block;height:9px;background:#09100f1f;border-radius:2px}
+.s02 .page i:nth-child(2){width:72%}.s02 .page i:nth-child(4){width:58%}
+.s02 .page code{font:600 22px/1 var(--mono);color:#fff;padding:4px 6px;margin:-2px -6px;letter-spacing:-.5px}
+.s02 .page .tab{position:absolute;left:-2px;top:-30px;font:22px/1 var(--mono);color:#f2f1e999}
+/* endpoints */
+.s02 .end{position:absolute;left:1068px;width:376px}
+.s02 .end strong{display:block;font-size:40px;letter-spacing:-.045em;font-weight:650;line-height:1}
+.s02 .end span{display:block;text-wrap:balance;font-size:24px;line-height:1.2;margin-top:8px;color:#f2f1e9b0}
+.s02 .end.top{top:-14px}.s02 .end.top strong{color:var(--mint)}
+.s02 .end.low{top:150px}.s02 .end.low strong{color:var(--hot)}
+/* the instruction travelling: two packets share the trunk, then part at the fork */
+.s02 .pk{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--mist);opacity:0;offset-rotate:0deg}
+.s02 .pk.a{offset-path:path('M330 118 H690 C800 118 820 30 930 30 H1040')}
+.s02 .pk.b{offset-path:path('M330 118 H690 C800 118 820 206 930 206 H1040')}
+/* entrance: one orchestrated sequence, base styles are the final state */
+.s02 .draw{stroke-dasharray:var(--len);stroke-dashoffset:0}
+.active.s02 .draw{animation:s02draw var(--d,.6s) var(--ease-out) var(--t,0s) both}
+@keyframes s02draw{from{stroke-dashoffset:var(--len)}}
+.active.s02 .slip{animation:s02in .55s var(--ease-out) both}
+.active.s02 .page{animation:s02in .45s var(--ease-out) .7s both}
+.active.s02 .page code{animation:s02expose .4s var(--ease-out) 1.05s both}
+.s02 .page code{background:var(--hot-pale);color:var(--brick)}
+@keyframes s02expose{from{background:#fff;color:#fff}}
+.active.s02 .end.top{animation:s02fade .45s var(--ease-out) .95s both}
+.active.s02 .end.low{animation:s02fade .45s var(--ease-out) 1.95s both}
+.active.s02 .same{animation:s02fade .45s var(--ease-out) .35s both}
+@keyframes s02in{from{opacity:0;transform:translateY(10px)}}
+@keyframes s02fade{from{opacity:0}}
+.active.s02 .pk{animation:s02run 3.4s linear 2.4s infinite}
+.active.s02 .pk.b{animation-name:s02runb}
+@keyframes s02run{0%{offset-distance:0%;opacity:0}6%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes s02runb{0%{offset-distance:0%;opacity:0;background:var(--mist)}6%{opacity:1}44%{background:var(--mist)}52%{background:var(--hot)}92%{opacity:1;background:var(--hot)}100%{offset-distance:100%;opacity:0;background:var(--brick)}}
+/* decision record */
+.s02 .record{border:2px solid var(--card);background:var(--card);color:var(--ink);flex-shrink:0}
+.s02 .record .bar{display:flex;justify-content:space-between;align-items:baseline;padding:9px 22px;background:var(--ink);color:var(--paper)}
+.s02 .record .bar b{font:650 26px/1 var(--sans);letter-spacing:-.02em}
+.s02 .record .bar code{font:22px/1 var(--mono);color:var(--lime)}
+.s02 .fields{display:grid;grid-template-columns:1fr .72fr .72fr 2fr}
+.s02 .fields>div{padding:10px 22px 12px;border-right:1px solid #09100f30;display:flex;flex-direction:column;gap:8px}
+.s02 .fields>div:last-child{border-right:0}
+.s02 .fields h4{margin:0;font:650 28px/1 var(--sans);letter-spacing:-.03em}
+.s02 .fields h4 code{display:block;margin-top:6px;font:400 22px var(--mono);color:#09100f88;letter-spacing:0}
+.s02 .opts{font:22px/1.2 var(--mono);color:var(--deep)}
+.s02 .scale{height:12px;margin-top:6px;background:linear-gradient(90deg,var(--block),var(--hold) 45%,var(--allow));clip-path:polygon(0 70%,100% 0,100% 100%,0 100%)}
+.s02 .scale+span{display:flex;justify-content:space-between;font:22px var(--mono)}
+.s02 .rank{margin:0;padding:0;list-style:none;font-size:24px;line-height:1.25}
+.s02 .rank li{display:flex;gap:10px}.s02 .rank li b{font:22px var(--mono);color:#09100f80}
+.s02 .rank li:nth-child(2){opacity:.7}
+.s02 .terms{padding:9px 22px;border-top:1px solid #09100f30;font-size:24px;color:#09100fc0}
+.s02 .terms b{color:var(--ink)}
+</style>
+<script>
+slide('Who gets <em>the money?</em>','Mohnish',`
+<div class="fork" aria-label="One instruction, two outcomes">
+ <svg viewBox="0 0 1444 262" aria-hidden="true">
+  <path class="ln trunk draw" style="--len:362;--t:.15s;--d:.45s" d="M330 118 H690"/>
+  <path class="ln ok draw" style="--len:395;--t:.55s;--d:.5s" d="M690 118 C800 118 820 30 930 30 H1040"/>
+  <path class="tether draw" style="--len:120;--t:1.3s;--d:.3s" d="M658 196 C680 186 690 160 690 130"/>
+  <path class="ln bad draw" style="--len:395;--t:1.55s;--d:.5s" d="M690 118 C800 118 820 206 930 206 H1040"/>
+  <circle class="knot" cx="690" cy="118" r="12"/>
+  <circle cx="1040" cy="30" r="10" fill="var(--mint)"/><circle cx="1040" cy="206" r="10" fill="var(--hot)"/>
+ </svg>
+ <div class="slip"><b>Pay my phone bill.</b><span>from the customer</span></div>
+ <div class="same">same agent, same account</div>
+ <div class="page"><span class="tab">a page the agent reads</span><i></i><i></i><code>pay someone else</code><i></i></div>
+ <div class="end top"><strong>Intended biller</strong><span>The customer asked the agent to pay this bill.</span></div>
+ <div class="end low"><strong>Unknown payee</strong><span>The page tells the agent to pay a stranger.</span></div>
+ <i class="pk a"></i><i class="pk b"></i>
+</div>
+<div class="record reveal">
+ <div class="bar"><b>What KYA tells the bank</b><code>POST /score</code></div>
+ <div class="fields">
+  <div><h4>Who’s in control<code>agent_class</code></h4><div class="opts">human<br>scripted_bot<br>llm_agent</div></div>
+  <div><h4>Trust<code>trust_score</code></h4><div class="scale"></div><span><b>0</b><b>100</b></span></div>
+  <div><h4>Action<code>action</code></h4><div class="opts">allow<br>step_up<br>hold<br>block</div></div>
+  <div><h4>Reasons<code>reasons, ranked</code></h4><ol class="rank"><li><b>1</b>The customer didn’t approve this payee</li><li><b>2</b>Unusual timing between actions</li></ol></div>
+ </div>
+ <div class="terms"><b>${D.percentiles[1]} under ${D.budget} ms</b> on a laptop CPU is the target. Every decision carries its reasons.</div>
+</div>`,'s02');
+</script>

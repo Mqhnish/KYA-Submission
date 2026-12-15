@@ -1,0 +1,102 @@
+<style>
+.s05 h2{font-size:80px;margin:26px 0 18px}
+.s05 main{justify-content:flex-start;padding-top:6px}
+.s05 .desk{display:grid;grid-template-columns:780px 1fr;gap:64px;height:572px}
+.s05 .flipstep{display:none}
+
+/* the mandate: a two-sided document */
+.s05 .token{position:relative;height:560px;transform-style:preserve-3d;transform:perspective(2200px) rotateZ(-1deg);transition:transform .75s var(--ease)}
+.s05 .token.back{transform:perspective(2200px) rotateZ(-1deg) rotateY(180deg)}
+.s05 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:26px 34px 22px;display:flex;flex-direction:column;overflow:hidden}
+.s05 .front{background:var(--card);color:var(--ink);border:1px solid #09100f33;box-shadow:0 2px #09100f14,0 22px 44px -18px #09100f55}
+.s05 .front:after{content:'';position:absolute;inset:9px;border:1px solid #35604640;pointer-events:none}
+.s05 .rear{transform:rotateY(180deg);background:var(--ink);color:var(--white);box-shadow:0 22px 44px -18px #09100f88}
+.s05 .seal{position:absolute;left:372px;bottom:-118px;width:250px;height:250px;opacity:.6}
+.s05 .dochead{display:flex;align-items:baseline;gap:18px;position:relative;margin-bottom:10px}
+.s05 .dochead h3{font-size:40px}
+.s05 .dochead span{font-size:24px;color:var(--muted)}
+.s05 .clauses{list-style:none;margin:0;padding:0;position:relative}
+.s05 .clauses li{display:grid;grid-template-columns:170px 1fr 30px;align-items:center;height:39px;border-bottom:1px solid #09100f1f;font-size:24px;letter-spacing:-.015em}
+.s05 .clauses li b{font:400 22px var(--sans);color:var(--muted)}
+.s05 .clauses li.key span{font-weight:650}
+.s05 .clauses i{justify-self:end;width:12px;height:22px;border:solid var(--green);border-width:0 3.5px 3.5px 0;transform:translateY(-4px) rotate(45deg);opacity:0}
+.active.s05 .clauses i{animation:s05tick .32s calc(.55s + var(--n)*.14s) var(--ease-out) both}
+@keyframes s05tick{from{opacity:0;transform:translateY(-4px) rotate(45deg) scale(.6)}to{opacity:1;transform:translateY(-4px) rotate(45deg)}}
+@media(prefers-reduced-motion:reduce){.s05 .clauses i{opacity:1}}
+.s05 .redact{display:inline-block;width:150px;height:22px;background:var(--ink);vertical-align:-3px;margin-left:8px}
+.s05 .sign{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;position:relative}
+.s05 .sign .sig{width:330px}
+.s05 .sign .sig i{display:block;height:14px;margin-top:9px;background:var(--ink)}
+.s05 .sign .sig i+i{width:72%}
+.s05 .sign .sig b{display:block;font:600 24px var(--sans);color:var(--ink);margin-bottom:2px}
+.s05 .turn{position:relative;background:var(--card);box-shadow:-8px 0 0 var(--card);font-size:24px;color:var(--moss);border-bottom:2px solid currentColor;padding-bottom:2px;white-space:nowrap}
+
+/* verifier side */
+.s05 .rear h3{font-size:40px;color:var(--lime);margin-bottom:6px}
+.s05 .rear>p{font-size:24px;color:var(--grey)}
+.s05 .checks{margin:14px 0 0;padding:0;list-style:none;counter-reset:c}
+.s05 .checks li{counter-increment:c;display:grid;grid-template-columns:44px 1fr auto;align-items:center;height:40px;border-bottom:1px solid #ffffff1f;font-size:26px;opacity:.25;transition:opacity .3s var(--ease-out);transition-delay:0s}
+.s05 .checks li:before{content:counter(c);font:500 22px var(--mono);color:var(--sage)}
+.s05 .checks li em{font-family:var(--sans);font-style:normal;font-size:24px;color:var(--grey)}
+.s05 .checks li.sig em{color:var(--hot);font-weight:650}
+.s05 .token.back .checks li{opacity:1;transition-delay:calc(.55s + var(--n)*.12s)}
+.s05 .rear .floor{margin-top:auto;font-size:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px}
+.s05 .rear .floor p{color:var(--white);max-width:480px;line-height:1.25}
+.s05 .rear .stamp{font-size:24px;color:var(--hot);transform:rotate(-6deg)}
+.s05 .rear .turn{color:var(--lime)}
+
+/* profiles */
+.s05 .profiles{display:flex;flex-direction:column;justify-content:space-between;height:560px}
+.s05 .prof{display:grid;gap:6px}
+.s05 .prof h3{font-size:40px}
+.s05 .prof p{font-size:24px;color:var(--soft)}
+.s05 .meter{position:relative;height:34px;margin-top:6px;border-bottom:2px solid var(--ink)}
+.s05 .meter .days{position:absolute;inset:6px 0 0;display:flex;gap:3px;align-items:flex-end}
+.s05 .meter .days i{flex:1;background:var(--moss);opacity:.8;transform-origin:bottom}
+.s05 .meter .cap{position:absolute;left:0;right:0;top:0;border-top:2px dashed var(--brick)}
+.s05 .meter .one{position:absolute;inset:8px 0 0;display:flex;gap:18px;align-items:flex-end}
+.s05 .meter .one i{width:22px;height:18px;background:var(--moss)}
+.s05 .meter .one:after{content:"";margin-left:auto;width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);transform:translateY(13px);background:var(--paper)}
+.s05 .meter .res{position:absolute;left:0;bottom:0;height:26px;width:46%;background:repeating-linear-gradient(-45deg,var(--moss) 0 6px,#5c8a70 6px 10px)}
+.s05 .meter .res+.res{left:46%;width:54%;background:#09100f14}
+.s05 .profiles.shown .days i{animation:s05grow .5s calc(var(--n)*14ms) var(--ease-out) both}
+@keyframes s05grow{from{transform:scaleY(0)}}
+.s05:not(.built) .profiles:not(.shown){opacity:.14;transform:none}
+.s05 .note{font-size:24px;color:var(--muted);border-top:1px solid #09100f40;padding-top:12px}
+</style>
+<script>
+{
+ const seal='<svg class="seal" viewBox="0 0 320 320" fill="none" stroke="#356046" stroke-width=".8" aria-hidden="true">'+Array.from({length:40},(_,i)=>'<ellipse cx="160" cy="160" rx="150" ry="64" transform="rotate('+i*4.5+' 160 160)"/>').join('')+'<circle cx="160" cy="160" r="58" fill="#fbfaf4"/><circle cx="160" cy="160" r="52"/><circle cx="160" cy="160" r="47" stroke-dasharray="2 4"/></svg>';
+ const clauses=[
+  ['Account','Kagaz Bank savings <span class="redact" aria-label="redacted"></span>'],
+  ['Agent','Bill-pay agent, key on one device'],
+  ['Expires',`${D.days} days after signing`],
+  ['Actions','Pay bills'],
+  ['Limit',`${money(D.cap)}, rolling ${D.days} days`],
+  ['Payees','Electricity and phone billers'],
+  ['Categories','Utilities, telecom'],
+  ['Frequency','Monthly'],
+  ['New payees','Not allowed','key']
+ ];
+ const checks=['Signature','Account','Agent','Expiry','Revocation','Device','Every scope'];
+ // Illustrative daily spend in a rolling window. Seeded, no values shown.
+ let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const days=Array.from({length:D.days},(_,i)=>`<i style="--n:${i};height:${rnd()<.55?4:Math.round(6+rnd()*20)}px"></i>`).join('');
+ const front=`<div class="face front">${seal}
+  <div class="dochead"><h3>Payment mandate</h3><span>Kagaz Bank, synthetic account</span></div>
+  <ol class="clauses">${clauses.map(([k,v,c],n)=>`<li class="${c||''}" style="--n:${n}"><b>${k}</b><span>${v}</span><i></i></li>`).join('')}</ol>
+  <div class="sign"><div class="sig"><b>Signed by the bank, ${D.signature}</b><i></i><i></i></div><span class="turn">Turn over to verify</span></div></div>`;
+ const rear=`<div class="face rear"><h3>How we check it</h3><p>Each failed check gives the bank a specific reason.</p>
+  <ol class="checks">${checks.map((c,n)=>`<li class="${n?'':'sig'}" style="--n:${n}">${c}<em>${n?'':'forged: block'}</em></li>`).join('')}</ol>
+  <div class="floor"><p>We block forged signatures and hold or block payments to unapproved payees. We track spending separately for each mandate.</p><span class="stamp">${D.stamps[3]}</span></div></div>`;
+ const profiles=`<div class="profiles reveal">
+  <div class="prof"><h3>UPI Circle</h3><p>One device. Up to ${money(D.cap)} in any rolling ${D.days} days.</p><div class="meter"><span class="cap"></span><div class="days">${days}</div></div></div>
+  <div class="prof"><h3>UPI AutoPay</h3><p>One payee, a per-debit limit, extra authentication above ${money(D.cap)}.</p><div class="meter"><div class="one">${'<i></i>'.repeat(9)}</div></div></div>
+  <div class="prof"><h3>UPI Reserve Pay</h3><p>Money set aside for one merchant.</p><div class="meter"><span class="res"></span><span class="res"></span></div></div>
+  <p class="note">The bank tracks spending over time. These examples follow NPCI concepts. There’s no live UPI connection or claim of compliance.</p>
+ </div>`;
+ const el=slide('What’s in <em>a mandate?</em>','Anay',`<div class="desk"><div><div class="token">${front}${rear}</div><i class="reveal flipstep"></i></div>${profiles}</div>`,'light s05');
+ const t=el.querySelector('.token');
+ onStep(el,(_,n)=>t.classList.toggle('back',n>=1));
+}
+</script>
